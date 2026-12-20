@@ -1,0 +1,988 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1864 1160" width="1864" height="1160">
+<title>Bengaluru simulated hangout network</title>
+<rect width="100%" height="100%" fill="#f7f8f4"/>
+<g font-family="DejaVu Sans,Arial,sans-serif">
+<text x="38" y="49" text-anchor="start" font-size="30" font-weight="700" fill="#17362d">Bengaluru  /  Simulated hangout network</text>
+<text x="38" y="83" text-anchor="start" font-size="16" font-weight="500" fill="#17362d">150 nodes   ·   300 two-way connections   ·   120 venues   ·   Prices per person</text>
+<circle cx="898" cy="55" r="8" fill="#965028"/>
+<text x="914" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#965028">Cafés</text>
+<circle cx="1055" cy="55" r="8" fill="#8148b5"/>
+<text x="1071" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#8148b5">Cinemas</text>
+<circle cx="1212" cy="55" r="8" fill="#167349"/>
+<text x="1228" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#167349">Parks</text>
+<circle cx="1369" cy="55" r="8" fill="#c32f62"/>
+<text x="1385" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#c32f62">Gaming</text>
+<circle cx="1526" cy="55" r="8" fill="#b44015"/>
+<text x="1542" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#b44015">Food</text>
+<circle cx="1683" cy="55" r="8" fill="#235db7"/>
+<text x="1699" y="61" text-anchor="start" font-size="17" font-weight="700" fill="#235db7">Shopping</text>
+<rect x="22" y="114" width="1820" height="966" rx="22" fill="#e8efe9"/>
+<path d="M95 174 L207 183" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 9 min · ₹0</title></path>
+<path d="M95 174 L85 278" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 8 min · ₹0</title></path>
+<path d="M207 183 L328 171" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 13 min · ₹0</title></path>
+<path d="M328 171 L448 175" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 7 min · ₹0</title></path>
+<path d="M328 171 L327 274" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 13 min · ₹0</title></path>
+<path d="M448 175 L571 171" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 7 min · ₹0</title></path>
+<path d="M448 175 L460 274" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 13 min · ₹0</title></path>
+<path d="M571 171 L695 181" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 10 min · ₹0</title></path>
+<path d="M695 181 L805 176" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 8 min · ₹0</title></path>
+<path d="M695 181 L698 270" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 11 min · ₹0</title></path>
+<path d="M805 176 L935 184" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 10 min · ₹0</title></path>
+<path d="M805 176 L818 270" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 12 min · ₹0</title></path>
+<path d="M935 184 L1051 173" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 7 min · ₹0</title></path>
+<path d="M1051 173 L1177 182" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 10 min · ₹0</title></path>
+<path d="M1051 173 L1045 274" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 12 min · ₹0</title></path>
+<path d="M1177 182 L1293 173" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 10 min · ₹0</title></path>
+<path d="M1177 182 L1176 272" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 7 min · ₹0</title></path>
+<path d="M1293 173 L1414 182" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 8 min · ₹0</title></path>
+<path d="M1414 182 L1526 182" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 7 min · ₹0</title></path>
+<path d="M1414 182 L1405 278" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 8 min · ₹0</title></path>
+<path d="M1526 182 L1655 182" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 10 min · ₹0</title></path>
+<path d="M1526 182 L1525 279" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 8 min · ₹0</title></path>
+<path d="M1655 182 L1769 181" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Canopy Road · walk · 8 min · ₹0</title></path>
+<path d="M1769 181 L1779 273" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 7 min · ₹0</title></path>
+<path d="M85 278 L89 365" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 8 min · ₹0</title></path>
+<path d="M327 274 L333 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 13 min · ₹0</title></path>
+<path d="M460 274 L447 360" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 13 min · ₹0</title></path>
+<path d="M698 270 L696 369" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 9 min · ₹0</title></path>
+<path d="M818 270 L817 364" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 11 min · ₹0</title></path>
+<path d="M1045 274 L1046 362" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 11 min · ₹0</title></path>
+<path d="M1176 272 L1171 369" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 9 min · ₹0</title></path>
+<path d="M1405 278 L1420 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 8 min · ₹0</title></path>
+<path d="M1525 279 L1524 360" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 11 min · ₹0</title></path>
+<path d="M1779 273 L1774 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 7 min · ₹0</title></path>
+<path d="M89 365 L207 359" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 13 min · ₹0</title></path>
+<path d="M89 365 L100 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 7 min · ₹0</title></path>
+<path d="M207 359 L333 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 12 min · ₹0</title></path>
+<path d="M333 370 L447 360" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 8 min · ₹0</title></path>
+<path d="M333 370 L338 464" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 13 min · ₹0</title></path>
+<path d="M447 360 L576 372" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 11 min · ₹0</title></path>
+<path d="M447 360 L460 467" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 8 min · ₹0</title></path>
+<path d="M576 372 L696 369" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 13 min · ₹0</title></path>
+<path d="M696 369 L817 364" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 10 min · ₹0</title></path>
+<path d="M696 369 L697 456" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 9 min · ₹0</title></path>
+<path d="M817 364 L929 359" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 11 min · ₹0</title></path>
+<path d="M817 364 L805 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 8 min · ₹0</title></path>
+<path d="M929 359 L1046 362" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 12 min · ₹0</title></path>
+<path d="M1046 362 L1171 369" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 12 min · ₹0</title></path>
+<path d="M1046 362 L1044 462" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 9 min · ₹0</title></path>
+<path d="M1171 369 L1296 360" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 10 min · ₹0</title></path>
+<path d="M1171 369 L1171 453" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 8 min · ₹0</title></path>
+<path d="M1296 360 L1420 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 11 min · ₹0</title></path>
+<path d="M1420 370 L1524 360" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 7 min · ₹0</title></path>
+<path d="M1420 370 L1414 455" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 10 min · ₹0</title></path>
+<path d="M1524 360 L1647 371" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 12 min · ₹0</title></path>
+<path d="M1524 360 L1534 462" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 11 min · ₹0</title></path>
+<path d="M1647 371 L1774 370" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Museum Street · walk · 7 min · ₹0</title></path>
+<path d="M1774 370 L1772 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 11 min · ₹0</title></path>
+<path d="M100 457 L219 456" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 7 min · ₹0</title></path>
+<path d="M100 457 L99 561" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 8 min · ₹0</title></path>
+<path d="M219 456 L338 464" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 7 min · ₹0</title></path>
+<path d="M338 464 L460 467" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 8 min · ₹0</title></path>
+<path d="M338 464 L334 554" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 13 min · ₹0</title></path>
+<path d="M460 467 L573 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 10 min · ₹0</title></path>
+<path d="M460 467 L448 560" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 7 min · ₹0</title></path>
+<path d="M573 457 L697 456" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 8 min · ₹0</title></path>
+<path d="M697 456 L805 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 10 min · ₹0</title></path>
+<path d="M697 456 L690 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 8 min · ₹0</title></path>
+<path d="M805 457 L924 460" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 10 min · ₹0</title></path>
+<path d="M805 457 L804 550" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 10 min · ₹0</title></path>
+<path d="M924 460 L1044 462" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 13 min · ₹0</title></path>
+<path d="M1044 462 L1171 453" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 8 min · ₹0</title></path>
+<path d="M1044 462 L1048 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 13 min · ₹0</title></path>
+<path d="M1171 453 L1296 465" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 10 min · ₹0</title></path>
+<path d="M1171 453 L1168 559" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 11 min · ₹0</title></path>
+<path d="M1296 465 L1414 455" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 8 min · ₹0</title></path>
+<path d="M1414 455 L1534 462" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 8 min · ₹0</title></path>
+<path d="M1414 455 L1419 549" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 10 min · ₹0</title></path>
+<path d="M1534 462 L1654 461" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 9 min · ₹0</title></path>
+<path d="M1534 462 L1532 558" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 12 min · ₹0</title></path>
+<path d="M1654 461 L1772 457" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>College Road · walk · 9 min · ₹0</title></path>
+<path d="M1772 457 L1777 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 11 min · ₹0</title></path>
+<path d="M99 561 L215 556" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 7 min · ₹0</title></path>
+<path d="M99 561 L92 650" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 12 min · ₹0</title></path>
+<path d="M215 556 L334 554" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 9 min · ₹0</title></path>
+<path d="M334 554 L448 560" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 8 min · ₹0</title></path>
+<path d="M334 554 L332 650" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 8 min · ₹0</title></path>
+<path d="M448 560 L571 555" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 8 min · ₹0</title></path>
+<path d="M448 560 L455 645" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 7 min · ₹0</title></path>
+<path d="M571 555 L690 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 13 min · ₹0</title></path>
+<path d="M690 548 L804 550" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 10 min · ₹0</title></path>
+<path d="M690 548 L694 643" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 10 min · ₹0</title></path>
+<path d="M804 550 L931 556" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 8 min · ₹0</title></path>
+<path d="M804 550 L806 655" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 10 min · ₹0</title></path>
+<path d="M931 556 L1048 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 11 min · ₹0</title></path>
+<path d="M1048 548 L1168 559" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 12 min · ₹0</title></path>
+<path d="M1048 548 L1048 646" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 13 min · ₹0</title></path>
+<path d="M1168 559 L1298 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 12 min · ₹0</title></path>
+<path d="M1168 559 L1174 654" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 10 min · ₹0</title></path>
+<path d="M1298 548 L1419 549" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 10 min · ₹0</title></path>
+<path d="M1419 549 L1532 558" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 9 min · ₹0</title></path>
+<path d="M1419 549 L1413 651" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 8 min · ₹0</title></path>
+<path d="M1532 558 L1648 561" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 10 min · ₹0</title></path>
+<path d="M1532 558 L1538 647" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 12 min · ₹0</title></path>
+<path d="M1648 561 L1777 548" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Station Road · walk · 7 min · ₹0</title></path>
+<path d="M1777 548 L1769 654" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 9 min · ₹0</title></path>
+<path d="M92 650 L217 641" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M92 650 L86 746" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 11 min · ₹0</title></path>
+<path d="M217 641 L332 650" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 13 min · ₹0</title></path>
+<path d="M332 650 L455 645" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 13 min · ₹0</title></path>
+<path d="M332 650 L327 748" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 7 min · ₹0</title></path>
+<path d="M455 645 L572 649" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 10 min · ₹0</title></path>
+<path d="M455 645 L450 738" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 7 min · ₹0</title></path>
+<path d="M572 649 L694 643" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 11 min · ₹0</title></path>
+<path d="M694 643 L806 655" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M694 643 L685 740" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 13 min · ₹0</title></path>
+<path d="M806 655 L937 652" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 13 min · ₹0</title></path>
+<path d="M806 655 L812 735" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 12 min · ₹0</title></path>
+<path d="M937 652 L1048 646" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M1048 646 L1174 654" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 10 min · ₹0</title></path>
+<path d="M1048 646 L1044 735" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 9 min · ₹0</title></path>
+<path d="M1174 654 L1299 654" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M1174 654 L1177 745" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 7 min · ₹0</title></path>
+<path d="M1299 654 L1413 651" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M1413 651 L1538 647" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 13 min · ₹0</title></path>
+<path d="M1413 651 L1417 742" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 8 min · ₹0</title></path>
+<path d="M1538 647 L1660 650" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 10 min · ₹0</title></path>
+<path d="M1538 647 L1527 741" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 13 min · ₹0</title></path>
+<path d="M1660 650 L1769 654" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Garden Road · walk · 7 min · ₹0</title></path>
+<path d="M1769 654 L1779 735" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 9 min · ₹0</title></path>
+<path d="M86 746 L95 835" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 9 min · ₹0</title></path>
+<path d="M327 748 L325 836" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 10 min · ₹0</title></path>
+<path d="M450 738 L449 839" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 10 min · ₹0</title></path>
+<path d="M685 740 L698 839" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 10 min · ₹0</title></path>
+<path d="M812 735 L820 841" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 12 min · ₹0</title></path>
+<path d="M1044 735 L1049 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 8 min · ₹0</title></path>
+<path d="M1177 745 L1168 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 9 min · ₹0</title></path>
+<path d="M1417 742 L1413 832" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 8 min · ₹0</title></path>
+<path d="M1527 741 L1537 834" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 11 min · ₹0</title></path>
+<path d="M1779 735 L1765 841" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 10 min · ₹0</title></path>
+<path d="M95 835 L220 843" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 8 min · ₹0</title></path>
+<path d="M95 835 L95 927" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 12 min · ₹0</title></path>
+<path d="M220 843 L325 836" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 13 min · ₹0</title></path>
+<path d="M325 836 L449 839" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 8 min · ₹0</title></path>
+<path d="M325 836 L336 926" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 7 min · ₹0</title></path>
+<path d="M449 839 L566 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 11 min · ₹0</title></path>
+<path d="M449 839 L451 936" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 10 min · ₹0</title></path>
+<path d="M566 842 L698 839" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 13 min · ₹0</title></path>
+<path d="M698 839 L820 841" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 8 min · ₹0</title></path>
+<path d="M698 839 L693 936" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 9 min · ₹0</title></path>
+<path d="M820 841 L928 843" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 13 min · ₹0</title></path>
+<path d="M820 841 L820 928" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 12 min · ₹0</title></path>
+<path d="M928 843 L1049 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 12 min · ₹0</title></path>
+<path d="M1049 842 L1168 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 11 min · ₹0</title></path>
+<path d="M1049 842 L1052 923" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 9 min · ₹0</title></path>
+<path d="M1168 842 L1286 838" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 12 min · ₹0</title></path>
+<path d="M1168 842 L1173 925" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 13 min · ₹0</title></path>
+<path d="M1286 838 L1413 832" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 7 min · ₹0</title></path>
+<path d="M1413 832 L1537 834" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 8 min · ₹0</title></path>
+<path d="M1413 832 L1419 933" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 11 min · ₹0</title></path>
+<path d="M1537 834 L1660 842" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 8 min · ₹0</title></path>
+<path d="M1537 834 L1528 935" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 10 min · ₹0</title></path>
+<path d="M1660 842 L1765 841" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mill Street · walk · 9 min · ₹0</title></path>
+<path d="M1765 841 L1766 926" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 13 min · ₹0</title></path>
+<path d="M95 927 L87 1020" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>West End Road · walk · 8 min · ₹0</title></path>
+<path d="M336 926 L325 1026" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Loom Street · walk · 13 min · ₹0</title></path>
+<path d="M451 936 L446 1023" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Gulmohar Road · walk · 7 min · ₹0</title></path>
+<path d="M693 936 L695 1030" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Temple Road · walk · 10 min · ₹0</title></path>
+<path d="M820 928 L813 1028" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Cedar Street · walk · 11 min · ₹0</title></path>
+<path d="M1052 923 L1055 1027" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Mango Lane · walk · 10 min · ₹0</title></path>
+<path d="M1173 925 L1176 1020" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Library Road · walk · 13 min · ₹0</title></path>
+<path d="M1419 933 L1415 1018" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Jade Street · walk · 12 min · ₹0</title></path>
+<path d="M1528 935 L1531 1026" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Stadium Road · walk · 11 min · ₹0</title></path>
+<path d="M1766 926 L1770 1019" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>East End Road · walk · 13 min · ₹0</title></path>
+<path d="M87 1020 L219 1017" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M219 1017 L325 1026" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 9 min · ₹0</title></path>
+<path d="M325 1026 L446 1023" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M446 1023 L579 1019" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 9 min · ₹0</title></path>
+<path d="M579 1019 L695 1030" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 8 min · ₹0</title></path>
+<path d="M695 1030 L813 1028" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 11 min · ₹0</title></path>
+<path d="M813 1028 L935 1030" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M935 1030 L1055 1027" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M1055 1027 L1176 1020" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 11 min · ₹0</title></path>
+<path d="M1176 1020 L1290 1024" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 9 min · ₹0</title></path>
+<path d="M1290 1024 L1415 1018" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M1415 1018 L1531 1026" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 10 min · ₹0</title></path>
+<path d="M1531 1026 L1645 1028" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 7 min · ₹0</title></path>
+<path d="M1645 1028 L1770 1019" stroke="#a0b5a9" stroke-width="2" stroke-linecap="round"><title>Orchard Road · walk · 11 min · ₹0</title></path>
+<path d="M207 183 L212 276" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 4 min · ₹8</title></path>
+<path d="M571 171 L577 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 5 min · ₹8</title></path>
+<path d="M935 184 L940 273" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 5 min · ₹5</title></path>
+<path d="M1293 173 L1287 271" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 6 min · ₹5</title></path>
+<path d="M1655 182 L1659 266" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 4 min · ₹10</title></path>
+<path d="M85 278 L212 276" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 7 min · ₹10</title></path>
+<path d="M212 276 L327 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 5 min · ₹8</title></path>
+<path d="M212 276 L207 359" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 4 min · ₹8</title></path>
+<path d="M327 274 L460 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 6 min · ₹5</title></path>
+<path d="M460 274 L577 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 5 min · ₹8</title></path>
+<path d="M577 274 L698 270" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 4 min · ₹8</title></path>
+<path d="M577 274 L576 372" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 5 min · ₹8</title></path>
+<path d="M698 270 L818 270" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 4 min · ₹10</title></path>
+<path d="M818 270 L940 273" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 7 min · ₹10</title></path>
+<path d="M940 273 L1045 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 4 min · ₹5</title></path>
+<path d="M940 273 L929 359" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 5 min · ₹8</title></path>
+<path d="M1045 274 L1176 272" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 7 min · ₹5</title></path>
+<path d="M1176 272 L1287 271" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 7 min · ₹10</title></path>
+<path d="M1287 271 L1405 278" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 7 min · ₹10</title></path>
+<path d="M1287 271 L1296 360" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 4 min · ₹8</title></path>
+<path d="M1405 278 L1525 279" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 4 min · ₹8</title></path>
+<path d="M1525 279 L1659 266" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 5 min · ₹8</title></path>
+<path d="M1659 266 L1779 273" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Market Road · bus · 5 min · ₹10</title></path>
+<path d="M1659 266 L1647 371" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 5 min · ₹8</title></path>
+<path d="M207 359 L219 456" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 4 min · ₹5</title></path>
+<path d="M576 372 L573 457" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 6 min · ₹8</title></path>
+<path d="M929 359 L924 460" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 7 min · ₹5</title></path>
+<path d="M1296 360 L1296 465" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 7 min · ₹8</title></path>
+<path d="M1647 371 L1654 461" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 5 min · ₹5</title></path>
+<path d="M219 456 L215 556" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 5 min · ₹8</title></path>
+<path d="M573 457 L571 555" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 7 min · ₹10</title></path>
+<path d="M924 460 L931 556" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 6 min · ₹10</title></path>
+<path d="M1296 465 L1298 548" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 6 min · ₹8</title></path>
+<path d="M1654 461 L1648 561" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 6 min · ₹8</title></path>
+<path d="M215 556 L217 641" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 7 min · ₹5</title></path>
+<path d="M571 555 L572 649" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 6 min · ₹5</title></path>
+<path d="M931 556 L937 652" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 4 min · ₹5</title></path>
+<path d="M1298 548 L1299 654" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 7 min · ₹10</title></path>
+<path d="M1648 561 L1660 650" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 7 min · ₹5</title></path>
+<path d="M217 641 L210 739" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 6 min · ₹8</title></path>
+<path d="M572 649 L566 740" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 6 min · ₹8</title></path>
+<path d="M937 652 L928 735" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 4 min · ₹10</title></path>
+<path d="M1299 654 L1299 743" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 7 min · ₹8</title></path>
+<path d="M1660 650 L1644 738" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 6 min · ₹10</title></path>
+<path d="M86 746 L210 739" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 4 min · ₹5</title></path>
+<path d="M210 739 L327 748" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹10</title></path>
+<path d="M210 739 L220 843" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 4 min · ₹5</title></path>
+<path d="M327 748 L450 738" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹5</title></path>
+<path d="M450 738 L566 740" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 5 min · ₹8</title></path>
+<path d="M566 740 L685 740" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹8</title></path>
+<path d="M566 740 L566 842" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 7 min · ₹5</title></path>
+<path d="M685 740 L812 735" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹10</title></path>
+<path d="M812 735 L928 735" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 5 min · ₹5</title></path>
+<path d="M928 735 L1044 735" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹10</title></path>
+<path d="M928 735 L928 843" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 6 min · ₹10</title></path>
+<path d="M1044 735 L1177 745" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹5</title></path>
+<path d="M1177 745 L1299 743" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 4 min · ₹8</title></path>
+<path d="M1299 743 L1417 742" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 4 min · ₹10</title></path>
+<path d="M1299 743 L1286 838" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 7 min · ₹10</title></path>
+<path d="M1417 742 L1527 741" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 4 min · ₹5</title></path>
+<path d="M1527 741 L1644 738" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 7 min · ₹8</title></path>
+<path d="M1644 738 L1779 735" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lake Road · bus · 6 min · ₹10</title></path>
+<path d="M1644 738 L1660 842" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 6 min · ₹10</title></path>
+<path d="M220 843 L210 924" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 4 min · ₹8</title></path>
+<path d="M566 842 L574 934" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 6 min · ₹10</title></path>
+<path d="M928 843 L933 937" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 6 min · ₹5</title></path>
+<path d="M1286 838 L1291 928" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 4 min · ₹8</title></path>
+<path d="M1660 842 L1660 930" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 5 min · ₹10</title></path>
+<path d="M95 927 L210 924" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹5</title></path>
+<path d="M210 924 L336 926" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 4 min · ₹5</title></path>
+<path d="M210 924 L219 1017" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Silk Main · bus · 5 min · ₹8</title></path>
+<path d="M336 926 L451 936" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹8</title></path>
+<path d="M451 936 L574 934" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹10</title></path>
+<path d="M574 934 L693 936" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 5 min · ₹8</title></path>
+<path d="M574 934 L579 1019" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Lotus Main · bus · 6 min · ₹5</title></path>
+<path d="M693 936 L820 928" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 4 min · ₹5</title></path>
+<path d="M820 928 L933 937" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹5</title></path>
+<path d="M933 937 L1052 923" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 7 min · ₹5</title></path>
+<path d="M933 937 L935 1030" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Central Main · bus · 7 min · ₹8</title></path>
+<path d="M1052 923 L1173 925" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹8</title></path>
+<path d="M1173 925 L1291 928" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 4 min · ₹10</title></path>
+<path d="M1291 928 L1419 933" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 5 min · ₹8</title></path>
+<path d="M1291 928 L1290 1024" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Pearl Main · bus · 4 min · ₹8</title></path>
+<path d="M1419 933 L1528 935" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 6 min · ₹10</title></path>
+<path d="M1528 935 L1660 930" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 7 min · ₹10</title></path>
+<path d="M1660 930 L1766 926" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>South Avenue · bus · 7 min · ₹8</title></path>
+<path d="M1660 930 L1645 1028" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>Sky Main · bus · 7 min · ₹10</title></path>
+<path d="M328 171 L460 274" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 1 · bus · 7 min · ₹8</title></path>
+<path d="M1414 182 L1525 279" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 1 · bus · 6 min · ₹5</title></path>
+<path d="M327 274 L447 360" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 2 · bus · 6 min · ₹10</title></path>
+<path d="M1405 278 L1524 360" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 2 · bus · 4 min · ₹10</title></path>
+<path d="M333 370 L460 467" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 3 · bus · 7 min · ₹10</title></path>
+<path d="M1420 370 L1534 462" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 3 · bus · 4 min · ₹8</title></path>
+<path d="M338 464 L448 560" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 4 · bus · 4 min · ₹8</title></path>
+<path d="M1414 455 L1532 558" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 4 · bus · 4 min · ₹5</title></path>
+<path d="M334 554 L455 645" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 5 · bus · 7 min · ₹8</title></path>
+<path d="M1419 549 L1538 647" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 5 · bus · 7 min · ₹10</title></path>
+<path d="M332 650 L450 738" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 6 · bus · 4 min · ₹5</title></path>
+<path d="M1413 651 L1527 741" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 6 · bus · 6 min · ₹8</title></path>
+<path d="M327 748 L449 839" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 7 · bus · 5 min · ₹10</title></path>
+<path d="M1417 742 L1537 834" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 7 · bus · 5 min · ₹5</title></path>
+<path d="M325 836 L451 936" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 8 · bus · 5 min · ₹8</title></path>
+<path d="M1413 832 L1528 935" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 8 · bus · 7 min · ₹10</title></path>
+<path d="M336 926 L446 1023" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>West Link 9 · bus · 4 min · ₹5</title></path>
+<path d="M1419 933 L1531 1026" stroke="#569ab8" stroke-width="4" stroke-linecap="round"><title>East Link 9 · bus · 6 min · ₹5</title></path>
+<path d="M99 561 L334 554" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M334 554 L571 555" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M571 555 L804 550" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M804 550 L1048 548" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M1048 548 L1298 548" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M1298 548 L1532 558" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<path d="M1532 558 L1777 548" stroke="#783fb4" stroke-width="9" stroke-linecap="round"><title>Violet Line · metro · 2 min · ₹3</title></path>
+<g><title>1, Canopy Road, Weaver Colony · West End Road</title>
+<rect x="44" y="153" width="102" height="42" rx="10" fill="#965028"/>
+<text x="95" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="white">Bun &amp; Co</text>
+<text x="95" y="187" text-anchor="middle" font-size="11" font-weight="500" fill="white">#0  ·  ₹200</text>
+</g>
+<g><title>2, Canopy Road, Weaver Colony · Silk Main</title>
+<rect x="156" y="162" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="207" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk View</text>
+<text x="207" y="196" text-anchor="middle" font-size="11" font-weight="500" fill="white">#1  ·  ₹280</text>
+</g>
+<g><title>3, Canopy Road, Weaver Colony · Loom Street</title>
+<rect x="277" y="150" width="102" height="42" rx="10" fill="#167349"/>
+<text x="328" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Park</text>
+<text x="328" y="184" text-anchor="middle" font-size="11" font-weight="500" fill="white">#2  ·  ₹0</text>
+</g>
+<g><title>4, Canopy Road, Monsoon Park · Gulmohar Road</title>
+<rect x="397" y="154" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="448" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="white">Iris Films</text>
+<text x="448" y="188" text-anchor="middle" font-size="11" font-weight="500" fill="white">#3  ·  ₹350</text>
+</g>
+<g><title>5, Canopy Road, Monsoon Park · Lotus Main</title>
+<rect x="520" y="150" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="571" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Kitchen</text>
+<text x="571" y="184" text-anchor="middle" font-size="11" font-weight="500" fill="white">#4  ·  ₹200</text>
+</g>
+<g><title>6, Canopy Road, Rain Colony · Temple Road</title>
+<rect x="644" y="160" width="102" height="42" rx="10" fill="#167349"/>
+<text x="695" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Grove</text>
+<text x="695" y="194" text-anchor="middle" font-size="11" font-weight="500" fill="white">#5  ·  ₹20</text>
+</g>
+<g><title>7, Canopy Road, Mango Enclave · Cedar Street</title>
+<rect x="754" y="155" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="805" y="173" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Bowling</text>
+<text x="805" y="189" text-anchor="middle" font-size="11" font-weight="500" fill="white">#6  ·  ₹350</text>
+</g>
+<g><title>8, Canopy Road, Mango Enclave · Central Main</title>
+<rect x="884" y="163" width="102" height="42" rx="10" fill="#167349"/>
+<text x="935" y="181" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Lawns</text>
+<text x="935" y="197" text-anchor="middle" font-size="11" font-weight="500" fill="white">#7  ·  ₹50</text>
+</g>
+<g><title>9, Canopy Road, Mango Enclave · Mango Lane</title>
+<rect x="1000" y="152" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1051" y="170" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Cinema</text>
+<text x="1051" y="186" text-anchor="middle" font-size="11" font-weight="500" fill="white">#8  ·  ₹230</text>
+</g>
+<g><title>10, Canopy Road, Pearl Heights · Library Road</title>
+<rect x="1126" y="161" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1177" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Go Karts</text>
+<text x="1177" y="195" text-anchor="middle" font-size="11" font-weight="500" fill="white">#9  ·  ₹650</text>
+</g>
+<circle cx="1293" cy="173" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1293" y="177" text-anchor="middle" font-size="11" font-weight="700" fill="white">10</text>
+<g><title>12, Canopy Road, Pearl Heights · Jade Street</title>
+<rect x="1363" y="161" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1414" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="white">Oven Nine</text>
+<text x="1414" y="195" text-anchor="middle" font-size="11" font-weight="500" fill="white">#11  ·  ₹100</text>
+</g>
+<g><title>13, Canopy Road, Sky Colony · Stadium Road</title>
+<rect x="1475" y="161" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1526" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Garden</text>
+<text x="1526" y="195" text-anchor="middle" font-size="11" font-weight="500" fill="white">#12  ·  ₹50</text>
+</g>
+<g><title>14, Canopy Road, Sky Colony · Sky Main</title>
+<rect x="1604" y="161" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1655" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="white">Ten Pins</text>
+<text x="1655" y="195" text-anchor="middle" font-size="11" font-weight="500" fill="white">#13  ·  ₹320</text>
+</g>
+<g><title>15, Canopy Road, Sky Colony · East End Road</title>
+<rect x="1718" y="160" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1769" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Drip</text>
+<text x="1769" y="194" text-anchor="middle" font-size="11" font-weight="500" fill="white">#14  ·  ₹250</text>
+</g>
+<circle cx="85" cy="278" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="85" y="282" text-anchor="middle" font-size="11" font-weight="700" fill="white">15</text>
+<g><title>17, Market Road, Weaver Colony · Silk Main</title>
+<rect x="161" y="255" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="212" y="273" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Karting</text>
+<text x="212" y="289" text-anchor="middle" font-size="11" font-weight="500" fill="white">#16  ·  ₹500</text>
+</g>
+<g><title>18, Market Road, Silk Nagar · Loom Street</title>
+<rect x="276" y="253" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="327" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Dosa</text>
+<text x="327" y="287" text-anchor="middle" font-size="11" font-weight="500" fill="white">#17  ·  ₹100</text>
+</g>
+<g><title>19, Market Road, Monsoon Park · Gulmohar Road</title>
+<rect x="409" y="253" width="102" height="42" rx="10" fill="#965028"/>
+<text x="460" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Brew</text>
+<text x="460" y="287" text-anchor="middle" font-size="11" font-weight="500" fill="white">#18  ·  ₹100</text>
+</g>
+<g><title>20, Market Road, Monsoon Park · Lotus Main</title>
+<rect x="526" y="253" width="102" height="42" rx="10" fill="#167349"/>
+<text x="577" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Pond</text>
+<text x="577" y="287" text-anchor="middle" font-size="11" font-weight="500" fill="white">#19  ·  ₹30</text>
+</g>
+<g><title>21, Market Road, Rain Colony · Temple Road</title>
+<rect x="647" y="249" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="698" y="267" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pit Lane</text>
+<text x="698" y="283" text-anchor="middle" font-size="11" font-weight="500" fill="white">#20  ·  ₹600</text>
+</g>
+<circle cx="818" cy="270" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="818" y="274" text-anchor="middle" font-size="11" font-weight="700" fill="white">21</text>
+<circle cx="940" cy="273" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="940" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="white">22</text>
+<g><title>24, Market Road, Orchard Nagar · Mango Lane</title>
+<rect x="994" y="253" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1045" y="271" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Filter</text>
+<text x="1045" y="287" text-anchor="middle" font-size="11" font-weight="500" fill="white">#23  ·  ₹150</text>
+</g>
+<g><title>25, Market Road, Pearl Heights · Library Road</title>
+<rect x="1125" y="251" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1176" y="269" text-anchor="middle" font-size="11" font-weight="700" fill="white">Star Cine</text>
+<text x="1176" y="285" text-anchor="middle" font-size="11" font-weight="500" fill="white">#24  ·  ₹180</text>
+</g>
+<g><title>26, Market Road, Pearl Heights · Pearl Main</title>
+<rect x="1236" y="250" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1287" y="268" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Bazar</text>
+<text x="1287" y="284" text-anchor="middle" font-size="11" font-weight="500" fill="white">#25  ·  ₹100</text>
+</g>
+<g><title>27, Market Road, Bay Layout · Jade Street</title>
+<rect x="1354" y="257" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1405" y="275" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Grill</text>
+<text x="1405" y="291" text-anchor="middle" font-size="11" font-weight="500" fill="white">#26  ·  ₹100</text>
+</g>
+<circle cx="1525" cy="279" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1525" y="283" text-anchor="middle" font-size="11" font-weight="700" fill="white">27</text>
+<circle cx="1659" cy="266" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1659" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="white">28</text>
+<g><title>30, Market Road, Sky Colony · East End Road</title>
+<rect x="1728" y="252" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1779" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Tiffin</text>
+<text x="1779" y="286" text-anchor="middle" font-size="11" font-weight="500" fill="white">#29  ·  ₹150</text>
+</g>
+<g><title>31, Museum Street, Silk Nagar · West End Road</title>
+<rect x="38" y="344" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="89" y="362" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Mall</text>
+<text x="89" y="378" text-anchor="middle" font-size="11" font-weight="500" fill="white">#30  ·  ₹150</text>
+</g>
+<g><title>32, Museum Street, Silk Nagar · Silk Main</title>
+<rect x="156" y="338" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="207" y="356" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Talkies</text>
+<text x="207" y="372" text-anchor="middle" font-size="11" font-weight="500" fill="white">#31  ·  ₹280</text>
+</g>
+<g><title>33, Museum Street, Silk Nagar · Loom Street</title>
+<rect x="282" y="349" width="102" height="42" rx="10" fill="#167349"/>
+<text x="333" y="367" text-anchor="middle" font-size="11" font-weight="700" fill="white">Elm Park</text>
+<text x="333" y="383" text-anchor="middle" font-size="11" font-weight="500" fill="white">#32  ·  ₹20</text>
+</g>
+<circle cx="447" cy="360" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="447" y="364" text-anchor="middle" font-size="11" font-weight="700" fill="white">33</text>
+<g><title>35, Museum Street, Rain Colony · Lotus Main</title>
+<rect x="525" y="351" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="576" y="369" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Market</text>
+<text x="576" y="385" text-anchor="middle" font-size="11" font-weight="500" fill="white">#34  ·  ₹150</text>
+</g>
+<circle cx="696" cy="369" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="696" y="373" text-anchor="middle" font-size="11" font-weight="700" fill="white">35</text>
+<g><title>37, Museum Street, Mango Enclave · Cedar Street</title>
+<rect x="766" y="343" width="102" height="42" rx="10" fill="#965028"/>
+<text x="817" y="361" text-anchor="middle" font-size="11" font-weight="700" fill="white">Kapi Lab</text>
+<text x="817" y="377" text-anchor="middle" font-size="11" font-weight="500" fill="white">#36  ·  ₹300</text>
+</g>
+<g><title>38, Museum Street, Orchard Nagar · Central Main</title>
+<rect x="878" y="338" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="929" y="356" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Biryani</text>
+<text x="929" y="372" text-anchor="middle" font-size="11" font-weight="500" fill="white">#37  ·  ₹300</text>
+</g>
+<g><title>39, Museum Street, Orchard Nagar · Mango Lane</title>
+<rect x="995" y="341" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1046" y="359" text-anchor="middle" font-size="11" font-weight="700" fill="white">Late Show</text>
+<text x="1046" y="375" text-anchor="middle" font-size="11" font-weight="500" fill="white">#38  ·  ₹400</text>
+</g>
+<circle cx="1171" cy="369" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1171" y="373" text-anchor="middle" font-size="11" font-weight="700" fill="white">39</text>
+<circle cx="1296" cy="360" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1296" y="364" text-anchor="middle" font-size="11" font-weight="700" fill="white">40</text>
+<g><title>42, Museum Street, Bay Layout · Jade Street</title>
+<rect x="1369" y="349" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1420" y="367" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Roast</text>
+<text x="1420" y="383" text-anchor="middle" font-size="11" font-weight="500" fill="white">#41  ·  ₹300</text>
+</g>
+<g><title>43, Museum Street, Kite Nagar · Stadium Road</title>
+<rect x="1473" y="339" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1524" y="357" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cloud Tea</text>
+<text x="1524" y="373" text-anchor="middle" font-size="11" font-weight="500" fill="white">#42  ·  ₹150</text>
+</g>
+<circle cx="1647" cy="371" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1647" y="375" text-anchor="middle" font-size="11" font-weight="700" fill="white">43</text>
+<g><title>45, Museum Street, Horizon Park · East End Road</title>
+<rect x="1723" y="349" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1774" y="367" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky View</text>
+<text x="1774" y="383" text-anchor="middle" font-size="11" font-weight="500" fill="white">#44  ·  ₹230</text>
+</g>
+<circle cx="100" cy="457" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="100" y="461" text-anchor="middle" font-size="11" font-weight="700" fill="white">45</text>
+<g><title>47, College Road, Loom Layout · Silk Main</title>
+<rect x="168" y="435" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="219" y="453" text-anchor="middle" font-size="11" font-weight="700" fill="white">Laser Lab</text>
+<text x="219" y="469" text-anchor="middle" font-size="11" font-weight="500" fill="white">#46  ·  ₹400</text>
+</g>
+<g><title>48, College Road, Loom Layout · Loom Street</title>
+<rect x="287" y="443" width="102" height="42" rx="10" fill="#965028"/>
+<text x="338" y="461" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Bean</text>
+<text x="338" y="477" text-anchor="middle" font-size="11" font-weight="500" fill="white">#47  ·  ₹100</text>
+</g>
+<g><title>49, College Road, Cloud Layout · Gulmohar Road</title>
+<rect x="409" y="446" width="102" height="42" rx="10" fill="#965028"/>
+<text x="460" y="464" text-anchor="middle" font-size="11" font-weight="700" fill="white">Steam Cup</text>
+<text x="460" y="480" text-anchor="middle" font-size="11" font-weight="500" fill="white">#48  ·  ₹250</text>
+</g>
+<circle cx="573" cy="457" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="573" y="461" text-anchor="middle" font-size="11" font-weight="700" fill="white">49</text>
+<g><title>51, College Road, Rain Colony · Temple Road</title>
+<rect x="646" y="435" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="697" y="453" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Screen</text>
+<text x="697" y="469" text-anchor="middle" font-size="11" font-weight="500" fill="white">#50  ·  ₹180</text>
+</g>
+<circle cx="805" cy="457" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="805" y="461" text-anchor="middle" font-size="11" font-weight="700" fill="white">51</text>
+<g><title>53, College Road, Amra Colony · Central Main</title>
+<rect x="873" y="439" width="102" height="42" rx="10" fill="#167349"/>
+<text x="924" y="457" text-anchor="middle" font-size="11" font-weight="700" fill="white">Fig Grove</text>
+<text x="924" y="473" text-anchor="middle" font-size="11" font-weight="500" fill="white">#52  ·  ₹50</text>
+</g>
+<g><title>54, College Road, Orchard Nagar · Mango Lane</title>
+<rect x="993" y="441" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1044" y="459" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Mall</text>
+<text x="1044" y="475" text-anchor="middle" font-size="11" font-weight="500" fill="white">#53  ·  ₹150</text>
+</g>
+<g><title>55, College Road, Shell Colony · Library Road</title>
+<rect x="1120" y="432" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1171" y="450" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Lake</text>
+<text x="1171" y="466" text-anchor="middle" font-size="11" font-weight="500" fill="white">#54  ·  ₹0</text>
+</g>
+<g><title>56, College Road, Shell Colony · Pearl Main</title>
+<rect x="1245" y="444" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1296" y="462" text-anchor="middle" font-size="11" font-weight="700" fill="white">Clue Room</text>
+<text x="1296" y="478" text-anchor="middle" font-size="11" font-weight="500" fill="white">#55  ·  ₹550</text>
+</g>
+<g><title>57, College Road, Bay Layout · Jade Street</title>
+<rect x="1363" y="434" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1414" y="452" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Lawn</text>
+<text x="1414" y="468" text-anchor="middle" font-size="11" font-weight="500" fill="white">#56  ·  ₹0</text>
+</g>
+<g><title>58, College Road, Kite Nagar · Stadium Road</title>
+<rect x="1483" y="441" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1534" y="459" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Mall</text>
+<text x="1534" y="475" text-anchor="middle" font-size="11" font-weight="500" fill="white">#57  ·  ₹100</text>
+</g>
+<g><title>59, College Road, Kite Nagar · Sky Main</title>
+<rect x="1603" y="440" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1654" y="458" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Reel</text>
+<text x="1654" y="474" text-anchor="middle" font-size="11" font-weight="500" fill="white">#58  ·  ₹280</text>
+</g>
+<g><title>60, College Road, Horizon Park · East End Road</title>
+<rect x="1721" y="436" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1772" y="454" text-anchor="middle" font-size="11" font-weight="700" fill="white">Bun Grill</text>
+<text x="1772" y="470" text-anchor="middle" font-size="11" font-weight="500" fill="white">#59  ·  ₹100</text>
+</g>
+<g><title>61, Station Road, Loom Layout · West End Road</title>
+<rect x="48" y="540" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="99" y="558" text-anchor="middle" font-size="11" font-weight="700" fill="white">Roll Stop</text>
+<text x="99" y="574" text-anchor="middle" font-size="11" font-weight="500" fill="white">#60  ·  ₹200</text>
+</g>
+<circle cx="215" cy="556" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="215" y="560" text-anchor="middle" font-size="11" font-weight="700" fill="white">61</text>
+<g><title>63, Station Road, Loom Layout · Loom Street</title>
+<rect x="283" y="533" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="334" y="551" text-anchor="middle" font-size="11" font-weight="700" fill="white">Silk Yard</text>
+<text x="334" y="567" text-anchor="middle" font-size="11" font-weight="500" fill="white">#62  ·  ₹100</text>
+</g>
+<g><title>64, Station Road, Cloud Layout · Gulmohar Road</title>
+<rect x="397" y="539" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="448" y="557" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Arcade</text>
+<text x="448" y="573" text-anchor="middle" font-size="11" font-weight="500" fill="white">#63  ·  ₹200</text>
+</g>
+<g><title>65, Station Road, Cloud Layout · Lotus Main</title>
+<rect x="520" y="534" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="571" y="552" text-anchor="middle" font-size="11" font-weight="700" fill="white">Idli Hut</text>
+<text x="571" y="568" text-anchor="middle" font-size="11" font-weight="500" fill="white">#64  ·  ₹250</text>
+</g>
+<g><title>66, Station Road, Cloud Layout · Temple Road</title>
+<rect x="639" y="527" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="690" y="545" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rain Mall</text>
+<text x="690" y="561" text-anchor="middle" font-size="11" font-weight="500" fill="white">#65  ·  ₹150</text>
+</g>
+<g><title>67, Station Road, Amra Colony · Cedar Street</title>
+<rect x="753" y="529" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="804" y="547" text-anchor="middle" font-size="11" font-weight="700" fill="white">VR Hub</text>
+<text x="804" y="563" text-anchor="middle" font-size="11" font-weight="500" fill="white">#66  ·  ₹350</text>
+</g>
+<g><title>68, Station Road, Amra Colony · Central Main</title>
+<rect x="880" y="535" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="931" y="553" text-anchor="middle" font-size="11" font-weight="700" fill="white">Wok Time</text>
+<text x="931" y="569" text-anchor="middle" font-size="11" font-weight="500" fill="white">#67  ·  ₹300</text>
+</g>
+<g><title>69, Station Road, Amra Colony · Mango Lane</title>
+<rect x="997" y="527" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1048" y="545" text-anchor="middle" font-size="11" font-weight="700" fill="white">Mango Row</text>
+<text x="1048" y="561" text-anchor="middle" font-size="11" font-weight="500" fill="white">#68  ·  ₹0</text>
+</g>
+<g><title>70, Station Road, Shell Colony · Library Road</title>
+<rect x="1117" y="538" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1168" y="556" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Films</text>
+<text x="1168" y="572" text-anchor="middle" font-size="11" font-weight="500" fill="white">#69  ·  ₹230</text>
+</g>
+<g><title>71, Station Road, Shell Colony · Pearl Main</title>
+<rect x="1247" y="527" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1298" y="545" text-anchor="middle" font-size="11" font-weight="700" fill="white">Bowl Bar</text>
+<text x="1298" y="561" text-anchor="middle" font-size="11" font-weight="500" fill="white">#70  ·  ₹400</text>
+</g>
+<g><title>72, Station Road, Bay Layout · Jade Street</title>
+<rect x="1368" y="528" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1419" y="546" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pearl Mall</text>
+<text x="1419" y="562" text-anchor="middle" font-size="11" font-weight="500" fill="white">#71  ·  ₹50</text>
+</g>
+<g><title>73, Station Road, Kite Nagar · Stadium Road</title>
+<rect x="1481" y="537" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1532" y="555" text-anchor="middle" font-size="11" font-weight="700" fill="white">Kite Park</text>
+<text x="1532" y="571" text-anchor="middle" font-size="11" font-weight="500" fill="white">#72  ·  ₹0</text>
+</g>
+<g><title>74, Station Road, Horizon Park · Sky Main</title>
+<rect x="1597" y="540" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1648" y="558" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky VR Den</text>
+<text x="1648" y="574" text-anchor="middle" font-size="11" font-weight="500" fill="white">#73  ·  ₹400</text>
+</g>
+<g><title>75, Station Road, Horizon Park · East End Road</title>
+<rect x="1726" y="527" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1777" y="545" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sky Mart</text>
+<text x="1777" y="561" text-anchor="middle" font-size="11" font-weight="500" fill="white">#74  ·  ₹100</text>
+</g>
+<g><title>76, Garden Road, Palm Layout · West End Road</title>
+<rect x="41" y="629" width="102" height="42" rx="10" fill="#965028"/>
+<text x="92" y="647" text-anchor="middle" font-size="11" font-weight="700" fill="white">Bean Bay</text>
+<text x="92" y="663" text-anchor="middle" font-size="11" font-weight="500" fill="white">#75  ·  ₹200</text>
+</g>
+<g><title>77, Garden Road, Palm Layout · Silk Main</title>
+<rect x="166" y="620" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="217" y="638" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Reel</text>
+<text x="217" y="654" text-anchor="middle" font-size="11" font-weight="500" fill="white">#76  ·  ₹280</text>
+</g>
+<circle cx="332" cy="650" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="332" y="654" text-anchor="middle" font-size="11" font-weight="700" fill="white">77</text>
+<g><title>79, Garden Road, Lotus Colony · Gulmohar Road</title>
+<rect x="404" y="624" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="455" y="642" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lens Hall</text>
+<text x="455" y="658" text-anchor="middle" font-size="11" font-weight="500" fill="white">#78  ·  ₹350</text>
+</g>
+<g><title>80, Garden Road, Lotus Colony · Lotus Main</title>
+<rect x="521" y="628" width="102" height="42" rx="10" fill="#965028"/>
+<text x="572" y="646" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Chai</text>
+<text x="572" y="662" text-anchor="middle" font-size="11" font-weight="500" fill="white">#79  ·  ₹100</text>
+</g>
+<circle cx="694" cy="643" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="694" y="647" text-anchor="middle" font-size="11" font-weight="700" fill="white">80</text>
+<g><title>82, Garden Road, Cedar Colony · Cedar Street</title>
+<rect x="755" y="634" width="102" height="42" rx="10" fill="#167349"/>
+<text x="806" y="652" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pine Trail</text>
+<text x="806" y="668" text-anchor="middle" font-size="11" font-weight="500" fill="white">#81  ·  ₹50</text>
+</g>
+<g><title>83, Garden Road, Cedar Colony · Central Main</title>
+<rect x="886" y="631" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="937" y="649" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Max</text>
+<text x="937" y="665" text-anchor="middle" font-size="11" font-weight="500" fill="white">#82  ·  ₹280</text>
+</g>
+<g><title>84, Garden Road, Cedar Colony · Mango Lane</title>
+<rect x="997" y="625" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1048" y="643" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Toast</text>
+<text x="1048" y="659" text-anchor="middle" font-size="11" font-weight="500" fill="white">#83  ·  ₹300</text>
+</g>
+<g><title>85, Garden Road, Jade Nagar · Library Road</title>
+<rect x="1123" y="633" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1174" y="651" text-anchor="middle" font-size="11" font-weight="700" fill="white">Choco Mug</text>
+<text x="1174" y="667" text-anchor="middle" font-size="11" font-weight="500" fill="white">#84  ·  ₹100</text>
+</g>
+<g><title>86, Garden Road, Jade Nagar · Pearl Main</title>
+<rect x="1248" y="633" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1299" y="651" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Screen</text>
+<text x="1299" y="667" text-anchor="middle" font-size="11" font-weight="500" fill="white">#85  ·  ₹180</text>
+</g>
+<g><title>87, Garden Road, Jade Nagar · Jade Street</title>
+<rect x="1362" y="630" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1413" y="648" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Go Karts</text>
+<text x="1413" y="664" text-anchor="middle" font-size="11" font-weight="500" fill="white">#86  ·  ₹700</text>
+</g>
+<g><title>88, Garden Road, Dawn Layout · Stadium Road</title>
+<rect x="1487" y="626" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1538" y="644" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Walk</text>
+<text x="1538" y="660" text-anchor="middle" font-size="11" font-weight="500" fill="white">#87  ·  ₹30</text>
+</g>
+<g><title>89, Garden Road, Dawn Layout · Sky Main</title>
+<rect x="1609" y="629" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1660" y="647" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Pix</text>
+<text x="1660" y="663" text-anchor="middle" font-size="11" font-weight="500" fill="white">#88  ·  ₹400</text>
+</g>
+<g><title>90, Garden Road, Surya Nagar · East End Road</title>
+<rect x="1718" y="633" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1769" y="651" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Bake</text>
+<text x="1769" y="667" text-anchor="middle" font-size="11" font-weight="500" fill="white">#89  ·  ₹100</text>
+</g>
+<g><title>91, Lake Road, Coconut Grove · West End Road</title>
+<rect x="35" y="725" width="102" height="42" rx="10" fill="#167349"/>
+<text x="86" y="743" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Lake</text>
+<text x="86" y="759" text-anchor="middle" font-size="11" font-weight="500" fill="white">#90  ·  ₹20</text>
+</g>
+<g><title>92, Lake Road, Palm Layout · Silk Main</title>
+<rect x="159" y="718" width="102" height="42" rx="10" fill="#167349"/>
+<text x="210" y="736" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Woods</text>
+<text x="210" y="752" text-anchor="middle" font-size="11" font-weight="500" fill="white">#91  ·  ₹50</text>
+</g>
+<g><title>93, Lake Road, Palm Layout · Loom Street</title>
+<rect x="276" y="727" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="327" y="745" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Galleria</text>
+<text x="327" y="761" text-anchor="middle" font-size="11" font-weight="500" fill="white">#92  ·  ₹50</text>
+</g>
+<g><title>94, Lake Road, Petal Nagar · Gulmohar Road</title>
+<rect x="399" y="717" width="102" height="42" rx="10" fill="#965028"/>
+<text x="450" y="735" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sip House</text>
+<text x="450" y="751" text-anchor="middle" font-size="11" font-weight="500" fill="white">#93  ·  ₹250</text>
+</g>
+<g><title>95, Lake Road, Lotus Colony · Lotus Main</title>
+<rect x="515" y="719" width="102" height="42" rx="10" fill="#167349"/>
+<text x="566" y="737" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lily Pond</text>
+<text x="566" y="753" text-anchor="middle" font-size="11" font-weight="500" fill="white">#94  ·  ₹30</text>
+</g>
+<g><title>96, Lake Road, Lotus Colony · Temple Road</title>
+<rect x="634" y="719" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="685" y="737" text-anchor="middle" font-size="11" font-weight="700" fill="white">Kart Loop</text>
+<text x="685" y="753" text-anchor="middle" font-size="11" font-weight="500" fill="white">#95  ·  ₹650</text>
+</g>
+<circle cx="812" cy="735" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="812" y="739" text-anchor="middle" font-size="11" font-weight="700" fill="white">96</text>
+<g><title>98, Lake Road, Cedar Colony · Central Main</title>
+<rect x="877" y="714" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="928" y="732" text-anchor="middle" font-size="11" font-weight="700" fill="white">Game Box</text>
+<text x="928" y="748" text-anchor="middle" font-size="11" font-weight="500" fill="white">#97  ·  ₹200</text>
+</g>
+<g><title>99, Lake Road, Pine Enclave · Mango Lane</title>
+<rect x="993" y="714" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1044" y="732" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Noodles</text>
+<text x="1044" y="748" text-anchor="middle" font-size="11" font-weight="500" fill="white">#98  ·  ₹250</text>
+</g>
+<g><title>100, Lake Road, Jade Nagar · Library Road</title>
+<rect x="1126" y="724" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1177" y="742" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Grove</text>
+<text x="1177" y="758" text-anchor="middle" font-size="11" font-weight="500" fill="white">#99  ·  ₹0</text>
+</g>
+<g><title>101, Lake Road, Emerald Park · Pearl Main</title>
+<rect x="1248" y="722" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1299" y="740" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Mall</text>
+<text x="1299" y="756" text-anchor="middle" font-size="11" font-weight="500" fill="white">#100  ·  ₹150</text>
+</g>
+<g><title>102, Lake Road, Mint Colony · Jade Street</title>
+<rect x="1366" y="721" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1417" y="739" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Latte</text>
+<text x="1417" y="755" text-anchor="middle" font-size="11" font-weight="500" fill="white">#101  ·  ₹150</text>
+</g>
+<g><title>103, Lake Road, Sun Colony · Stadium Road</title>
+<rect x="1476" y="720" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1527" y="738" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun House</text>
+<text x="1527" y="754" text-anchor="middle" font-size="11" font-weight="500" fill="white">#102  ·  ₹230</text>
+</g>
+<g><title>104, Lake Road, Dawn Layout · Sky Main</title>
+<rect x="1593" y="717" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1644" y="735" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Diner</text>
+<text x="1644" y="751" text-anchor="middle" font-size="11" font-weight="500" fill="white">#103  ·  ₹150</text>
+</g>
+<g><title>105, Lake Road, Surya Nagar · East End Road</title>
+<rect x="1728" y="714" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1779" y="732" text-anchor="middle" font-size="11" font-weight="700" fill="white">Race Lane</text>
+<text x="1779" y="748" text-anchor="middle" font-size="11" font-weight="500" fill="white">#104  ·  ₹550</text>
+</g>
+<g><title>106, Mill Street, Coconut Grove · West End Road</title>
+<rect x="44" y="814" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="95" y="832" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Karting</text>
+<text x="95" y="848" text-anchor="middle" font-size="11" font-weight="500" fill="white">#105  ·  ₹550</text>
+</g>
+<circle cx="220" cy="843" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="220" y="847" text-anchor="middle" font-size="11" font-weight="700" fill="white">106</text>
+<g><title>108, Mill Street, Coconut Grove · Loom Street</title>
+<rect x="274" y="815" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="325" y="833" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Meals</text>
+<text x="325" y="849" text-anchor="middle" font-size="11" font-weight="500" fill="white">#107  ·  ₹200</text>
+</g>
+<circle cx="449" cy="839" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="449" y="843" text-anchor="middle" font-size="11" font-weight="700" fill="white">108</text>
+<g><title>110, Mill Street, Petal Nagar · Lotus Main</title>
+<rect x="515" y="821" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="566" y="839" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Mall</text>
+<text x="566" y="855" text-anchor="middle" font-size="11" font-weight="500" fill="white">#109  ·  ₹0</text>
+</g>
+<g><title>111, Mill Street, Petal Nagar · Temple Road</title>
+<rect x="647" y="818" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="698" y="836" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Movies</text>
+<text x="698" y="852" text-anchor="middle" font-size="11" font-weight="500" fill="white">#110  ·  ₹230</text>
+</g>
+<circle cx="820" cy="841" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="820" y="845" text-anchor="middle" font-size="11" font-weight="700" fill="white">111</text>
+<g><title>113, Mill Street, Pine Enclave · Central Main</title>
+<rect x="877" y="822" width="102" height="42" rx="10" fill="#965028"/>
+<text x="928" y="840" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cafe Fern</text>
+<text x="928" y="856" text-anchor="middle" font-size="11" font-weight="500" fill="white">#112  ·  ₹300</text>
+</g>
+<g><title>114, Mill Street, Pine Enclave · Mango Lane</title>
+<rect x="998" y="821" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1049" y="839" text-anchor="middle" font-size="11" font-weight="700" fill="white">Ember Cine</text>
+<text x="1049" y="855" text-anchor="middle" font-size="11" font-weight="500" fill="white">#113  ·  ₹400</text>
+</g>
+<circle cx="1168" cy="842" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1168" y="846" text-anchor="middle" font-size="11" font-weight="700" fill="white">114</text>
+<g><title>116, Mill Street, Emerald Park · Pearl Main</title>
+<rect x="1235" y="817" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1286" y="835" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cue Club</text>
+<text x="1286" y="851" text-anchor="middle" font-size="11" font-weight="500" fill="white">#115  ·  ₹180</text>
+</g>
+<g><title>117, Mill Street, Mint Colony · Jade Street</title>
+<rect x="1362" y="811" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1413" y="829" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Yard</text>
+<text x="1413" y="845" text-anchor="middle" font-size="11" font-weight="500" fill="white">#116  ·  ₹100</text>
+</g>
+<g><title>118, Mill Street, Sun Colony · Stadium Road</title>
+<rect x="1486" y="813" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="1537" y="831" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Laser Tag</text>
+<text x="1537" y="847" text-anchor="middle" font-size="11" font-weight="500" fill="white">#117  ·  ₹450</text>
+</g>
+<g><title>119, Mill Street, Dawn Layout · Sky Main</title>
+<rect x="1609" y="821" width="102" height="42" rx="10" fill="#965028"/>
+<text x="1660" y="839" text-anchor="middle" font-size="11" font-weight="700" fill="white">Daybreak</text>
+<text x="1660" y="855" text-anchor="middle" font-size="11" font-weight="500" fill="white">#118  ·  ₹150</text>
+</g>
+<g><title>120, Mill Street, Surya Nagar · East End Road</title>
+<rect x="1714" y="820" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1765" y="838" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Market</text>
+<text x="1765" y="854" text-anchor="middle" font-size="11" font-weight="500" fill="white">#119  ·  ₹100</text>
+</g>
+<circle cx="95" cy="927" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="95" y="931" text-anchor="middle" font-size="11" font-weight="700" fill="white">120</text>
+<g><title>122, South Avenue, Breeze Colony · Silk Main</title>
+<rect x="159" y="903" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="210" y="921" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pixel Den</text>
+<text x="210" y="937" text-anchor="middle" font-size="11" font-weight="500" fill="white">#121  ·  ₹250</text>
+</g>
+<g><title>123, South Avenue, Coconut Grove · Loom Street</title>
+<rect x="285" y="905" width="102" height="42" rx="10" fill="#965028"/>
+<text x="336" y="923" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Cup</text>
+<text x="336" y="939" text-anchor="middle" font-size="11" font-weight="500" fill="white">#122  ·  ₹300</text>
+</g>
+<g><title>124, South Avenue, Petal Nagar · Gulmohar Road</title>
+<rect x="400" y="915" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="451" y="933" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Pizza</text>
+<text x="451" y="949" text-anchor="middle" font-size="11" font-weight="500" fill="white">#123  ·  ₹150</text>
+</g>
+<circle cx="574" cy="934" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="574" y="938" text-anchor="middle" font-size="11" font-weight="700" fill="white">124</text>
+<g><title>126, South Avenue, Lily Layout · Temple Road</title>
+<rect x="642" y="915" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="693" y="933" text-anchor="middle" font-size="11" font-weight="700" fill="white">Spice Pot</text>
+<text x="693" y="949" text-anchor="middle" font-size="11" font-weight="500" fill="white">#125  ·  ₹200</text>
+</g>
+<g><title>127, South Avenue, Pine Enclave · Cedar Street</title>
+<rect x="769" y="907" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="820" y="925" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Mall</text>
+<text x="820" y="941" text-anchor="middle" font-size="11" font-weight="500" fill="white">#126  ·  ₹50</text>
+</g>
+<g><title>128, South Avenue, Forest Layout · Central Main</title>
+<rect x="882" y="916" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="933" y="934" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Plaza</text>
+<text x="933" y="950" text-anchor="middle" font-size="11" font-weight="500" fill="white">#127  ·  ₹50</text>
+</g>
+<g><title>129, South Avenue, Forest Layout · Mango Lane</title>
+<rect x="1001" y="902" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1052" y="920" text-anchor="middle" font-size="11" font-weight="700" fill="white">Rice Room</text>
+<text x="1052" y="936" text-anchor="middle" font-size="11" font-weight="500" fill="white">#128  ·  ₹250</text>
+</g>
+<g><title>130, South Avenue, Emerald Park · Library Road</title>
+<rect x="1122" y="904" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1173" y="922" text-anchor="middle" font-size="11" font-weight="700" fill="white">Chaat Hub</text>
+<text x="1173" y="938" text-anchor="middle" font-size="11" font-weight="500" fill="white">#129  ·  ₹300</text>
+</g>
+<g><title>131, South Avenue, Emerald Park · Pearl Main</title>
+<rect x="1240" y="907" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="1291" y="925" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Cine</text>
+<text x="1291" y="941" text-anchor="middle" font-size="11" font-weight="500" fill="white">#130  ·  ₹280</text>
+</g>
+<g><title>132, South Avenue, Mint Colony · Jade Street</title>
+<rect x="1368" y="912" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1419" y="930" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Pond</text>
+<text x="1419" y="946" text-anchor="middle" font-size="11" font-weight="500" fill="white">#131  ·  ₹0</text>
+</g>
+<g><title>133, South Avenue, Sun Colony · Stadium Road</title>
+<rect x="1477" y="914" width="102" height="42" rx="10" fill="#167349"/>
+<text x="1528" y="932" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Field</text>
+<text x="1528" y="948" text-anchor="middle" font-size="11" font-weight="500" fill="white">#132  ·  ₹0</text>
+</g>
+<circle cx="1660" cy="930" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1660" y="934" text-anchor="middle" font-size="11" font-weight="700" fill="white">133</text>
+<g><title>135, South Avenue, Surya Nagar · East End Road</title>
+<rect x="1715" y="905" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1766" y="923" text-anchor="middle" font-size="11" font-weight="700" fill="white">Pasta Lab</text>
+<text x="1766" y="939" text-anchor="middle" font-size="11" font-weight="500" fill="white">#134  ·  ₹400</text>
+</g>
+<g><title>136, Orchard Road, Breeze Colony · West End Road</title>
+<rect x="36" y="999" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="87" y="1017" text-anchor="middle" font-size="11" font-weight="700" fill="white">Fish Fry</text>
+<text x="87" y="1033" text-anchor="middle" font-size="11" font-weight="500" fill="white">#135  ·  ₹150</text>
+</g>
+<g><title>137, Orchard Road, Breeze Colony · Silk Main</title>
+<rect x="168" y="996" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="219" y="1014" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Plaza</text>
+<text x="219" y="1030" text-anchor="middle" font-size="11" font-weight="500" fill="white">#136  ·  ₹150</text>
+</g>
+<g><title>138, Orchard Road, Breeze Colony · Loom Street</title>
+<rect x="274" y="1005" width="102" height="42" rx="10" fill="#8148b5"/>
+<text x="325" y="1023" text-anchor="middle" font-size="11" font-weight="700" fill="white">Palm Studio</text>
+<text x="325" y="1039" text-anchor="middle" font-size="11" font-weight="500" fill="white">#137  ·  ₹400</text>
+</g>
+<g><title>139, Orchard Road, Lily Layout · Gulmohar Road</title>
+<rect x="395" y="1002" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="446" y="1020" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Arcade</text>
+<text x="446" y="1036" text-anchor="middle" font-size="11" font-weight="500" fill="white">#138  ·  ₹250</text>
+</g>
+<g><title>140, Orchard Road, Lily Layout · Lotus Main</title>
+<rect x="528" y="998" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="579" y="1016" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Mart</text>
+<text x="579" y="1032" text-anchor="middle" font-size="11" font-weight="500" fill="white">#139  ·  ₹0</text>
+</g>
+<g><title>141, Orchard Road, Lily Layout · Temple Road</title>
+<rect x="644" y="1009" width="102" height="42" rx="10" fill="#167349"/>
+<text x="695" y="1027" text-anchor="middle" font-size="11" font-weight="700" fill="white">Lotus Trail</text>
+<text x="695" y="1043" text-anchor="middle" font-size="11" font-weight="500" fill="white">#140  ·  ₹30</text>
+</g>
+<g><title>142, Orchard Road, Forest Layout · Cedar Street</title>
+<rect x="762" y="1007" width="102" height="42" rx="10" fill="#c32f62"/>
+<text x="813" y="1025" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Bowling</text>
+<text x="813" y="1041" text-anchor="middle" font-size="11" font-weight="500" fill="white">#141  ·  ₹300</text>
+</g>
+<g><title>143, Orchard Road, Forest Layout · Central Main</title>
+<rect x="884" y="1009" width="102" height="42" rx="10" fill="#167349"/>
+<text x="935" y="1027" text-anchor="middle" font-size="11" font-weight="700" fill="white">Cedar Green</text>
+<text x="935" y="1043" text-anchor="middle" font-size="11" font-weight="500" fill="white">#142  ·  ₹30</text>
+</g>
+<circle cx="1055" cy="1027" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1055" y="1031" text-anchor="middle" font-size="11" font-weight="700" fill="white">143</text>
+<circle cx="1176" cy="1020" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1176" y="1024" text-anchor="middle" font-size="11" font-weight="700" fill="white">144</text>
+<circle cx="1290" cy="1024" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1290" y="1028" text-anchor="middle" font-size="11" font-weight="700" fill="white">145</text>
+<g><title>147, Orchard Road, Mint Colony · Jade Street</title>
+<rect x="1364" y="997" width="102" height="42" rx="10" fill="#b44015"/>
+<text x="1415" y="1015" text-anchor="middle" font-size="11" font-weight="700" fill="white">Jade Thali</text>
+<text x="1415" y="1031" text-anchor="middle" font-size="11" font-weight="500" fill="white">#146  ·  ₹400</text>
+</g>
+<circle cx="1531" cy="1026" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1531" y="1030" text-anchor="middle" font-size="11" font-weight="700" fill="white">147</text>
+<g><title>149, Orchard Road, Sun Colony · Sky Main</title>
+<rect x="1594" y="1007" width="102" height="42" rx="10" fill="#235db7"/>
+<text x="1645" y="1025" text-anchor="middle" font-size="11" font-weight="700" fill="white">Sun Plaza</text>
+<text x="1645" y="1041" text-anchor="middle" font-size="11" font-weight="500" fill="white">#148  ·  ₹150</text>
+</g>
+<circle cx="1770" cy="1019" r="17" fill="#174438" stroke="#174438" stroke-width="2"/>
+<text x="1770" y="1023" text-anchor="middle" font-size="11" font-weight="700" fill="white">149</text>
+<path d="M43 1120h45" stroke="#789488" stroke-width="5"/>
+<text x="99" y="1125" text-anchor="start" font-size="16" font-weight="500" fill="#17362d">Walk</text>
+<path d="M203 1120h45" stroke="#4086a6" stroke-width="5"/>
+<text x="259" y="1125" text-anchor="start" font-size="16" font-weight="500" fill="#17362d">Bus</text>
+<path d="M363 1120h45" stroke="#783fb4" stroke-width="5"/>
+<text x="419" y="1125" text-anchor="start" font-size="16" font-weight="500" fill="#17362d">Metro</text>
+<text x="545" y="1125" text-anchor="start" font-size="16" font-weight="500" fill="#17362d">Dark circles = homes     /     # = node ID     /     Hover for street details</text>
+<text x="1815" y="1125" text-anchor="end" font-size="15" font-weight="500" fill="#17362d">All travel times and prices are simulated.</text>
+</g></svg>
