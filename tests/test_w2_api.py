@@ -1,0 +1,379 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fastapi.testclient import TestClient
+
+from w2.api import create_app
+from w2.demo import example_answer, run
+from w2.engines import HAS_ALTERNATE, HAS_PLANNER
+from w2.repository import Repository
+from w2.seed import populate
+
+MODES = (
+    ["stub"]
+    + (["planner"] if HAS_PLANNER else [])
+    + (["alternate"] if HAS_ALTERNATE else [])
+)
+START = "/groups/g1/polls"
+POLL = "/polls/p1"
+CHAT = "/groups/g1/messages"
+ANS = POLL + "/responses"
+CLOSE = POLL + "/close"
+PLAN = POLL + "/itinerary"
+RANK = POLL + "/recommendations"
+DAY = {"date": "2027-01-02"}
+
+
+@pytest.fixture(params=MODES)
+def api(request, tmp_path):
+    with TestClient(create_app(tmp_path / "state.json", request.param)) as c:
+        people = populate(c.app.state.repo)
+        headers = [{"Authorization": "Bearer " + key} for _, key in people]
+        c.headers.update(headers[0])
+        yield c, headers
+
+
+def complete(c, h, overrides=None):
+    assert c.post(START, json=DAY).status_code == 201
+    for i in range(4):
+        answer = example_answer(i)
+        if overrides:
+            answer.update(overrides[i])
+        assert c.post(ANS, headers=h[i], json=answer).status_code == 200
+    result = c.post(CLOSE)
+    assert result.status_code == 200, result.text
+    return result.json()
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_acceptance(mode, tmp_path):
+    run(tmp_path / "state", mode)
+
+
+def test_users_groups(api):
+    c, _h = api
+    assert c.get("/groups", headers={"Authorization": "Bearer nope"}).status_code == 401
+    data = c.get("/map").json()
+    assert data["city"] == "Bengaluru" and data["synthetic"]
+    home = next(n["id"] for n in data["nodes"] if n["kind"] == "home")
+    nonhome = next(n["id"] for n in data["nodes"] if n["kind"] != "home")
+    assert (
+        c.post("/users", json={"username": "bob", "homeNodeId": nonhome}).status_code
+        == 422
+    )
+    u = c.post("/users", json={"username": "Bob", "homeNodeId": home}).json()
+    assert u["token"] not in c.app.state.repo.path.read_text(encoding="utf8")
+    assert (
+        c.post("/users", json={"username": "BOB", "homeNodeId": home}).status_code
+        == 409
+    )
+    assert len(c.get("/groups").json()) == 1
+    g = c.post("/groups", json={"name": "RVCE"}).json()
+    path = "/groups/" + g["id"] + "/members"
+    assert c.post(path, json={"username": "missing"}).status_code == 404
+    assert c.post(path, json={"username": "bob"}).json()["memberIds"] == ["u1", "u13"]
+    assert c.post(path, json={"username": "Bob"}).status_code == 409
+    assert (
+        c.get("/users/me", headers={"Authorization": "Bearer " + u["token"]}).json()[
+            "username"
+        ]
+        == "Bob"
+    )
+    assert len(c.get("/groups").json()) == 2
+
+
+def test_chat_cursor_and_permissions(api):
+    c, h = api
+    assert c.get(CHAT, headers=h[4]).status_code == 403
+    assert c.post(CHAT, json={"text": "no"}, headers=h[4]).status_code == 403
+    assert c.post(CHAT, json={"text": "   "}).status_code == 422
+    assert c.post(CHAT, json={"text": "hi", "senderId": "u9"}).status_code == 422
+    assert c.get(CHAT + "?before=g2-m1").status_code == 422
+    for i in range(30):
+        c.post(CHAT, json={"text": f"ಬೆಂಗಳೂರು {i}"}, headers=h[2]).raise_for_status()
+    recent = c.get(CHAT).json()
+    assert len(recent["messages"]) == 30
+    assert recent["messages"][-1]["senderId"] == "u3"
+    assert recent["messages"][-1]["text"] == "ಬೆಂಗಳೂರು 29"
+    old = c.get(CHAT, params={"before": recent["nextBefore"]}).json()
+    assert len(old["messages"]) == 3 and old["nextBefore"] is None
+
+
+def test_open_permissions_and_replacement(api):
+    c, h = api
+    assert c.post(START, json={"date": "2027-02-29"}).status_code == 422
+    c.post(START, json=DAY).raise_for_status()
+    assert c.post(START, json=DAY).status_code == 409
+    assert c.post(CLOSE, headers=h[2]).status_code == 403
+    assert c.post(CLOSE).status_code == 409
+    assert c.get(RANK).status_code == 409
+    assert c.get(PLAN).status_code == 409
+    assert c.post(ANS, json=example_answer(0), headers=h[4]).status_code == 403
+    for i in range(2):
+        r = c.post(ANS, json=example_answer(i)).json()
+        assert r["answeredIds"] == ["u1"] and len(r["pendingIds"]) == 3
+        assert r["myResponse"]["budgetMax"] == example_answer(i)["budgetMax"]
+    other = c.get(POLL, headers=h[2]).json()
+    assert other["myResponse"] is None and "responses" not in other
+
+
+def test_validation(api):
+    c, _ = api
+    c.post(START, json=DAY).raise_for_status()
+    for val in [
+        {"slots": True},
+        {"slots": -1},
+        {"slots": 1 << 48},
+        {"slots": "12"},
+        {"budgetMax": -1},
+        {"budgetMax": 12.5},
+        {"activities": []},
+        {"activities": ["cars"]},
+        {"activities": ["food", "food"]},
+        {"homeNodeId": 151},
+        {"userId": "u2"},
+    ]:
+        r = c.post(ANS, json={**example_answer(0), **val})
+        assert r.status_code == 422 and r.json()["error"]["code"] == "invalid_input"
+    assert c.get(POLL).json()["answeredIds"] == []
+
+
+def test_fallback_and_no_slots(api):
+    c, h = api
+    result = complete(c, h, [{"slots": v} for v in (3, 3, 1, 2)])
+    assert result["commonSlots"] == []
+    assert result["fallback"] == {"startSlot": 0, "endSlot": 1, "availableCount": 3}
+    assert c.get(RANK).json()["recommendations"] == []
+    assert c.get(PLAN).status_code == (
+        501 if c.app.state.repo.engine.mode == "stub" else 409
+    )
+    assert c.post(ANS, json=example_answer(1)).status_code == 409
+    assert c.post(CLOSE).status_code == 409
+    c.post(START, json=DAY).raise_for_status()
+    for header in h[:4]:
+        c.post(
+            "/polls/p2/responses",
+            headers=header,
+            json={**example_answer(0), "slots": 0},
+        ).raise_for_status()
+    assert c.post("/polls/p2/close").json()["fallback"] is None
+
+
+def test_zero_budget(api):
+    c, h = api
+    complete(c, h, [{"activities": ["movie"], "budgetMax": 0}] * 4)
+    assert c.get(RANK).json()["recommendations"] == []
+
+
+def test_member_leaves(api):
+    c, h = api
+    c.post(START, json=DAY).raise_for_status()
+    c.post(ANS, json=example_answer(0)).raise_for_status()
+    assert c.delete("/groups/g1/members/me").status_code == 204
+    assert c.get(CHAT).status_code == 403
+    poll = c.get(POLL, headers=h[1]).json()
+    assert poll["createdBy"] == "u2" and poll["answeredIds"] == []
+    for i in (1, 2, 3):
+        c.post(ANS, json=example_answer(i), headers=h[i]).raise_for_status()
+    assert c.post(CLOSE, headers=h[1]).status_code == 200
+    assert c.get(RANK).status_code == 403
+
+
+def test_plan_permissions_and_rollback(api):
+    c, h = api
+    complete(c, h)
+    if c.app.state.repo.engine.mode == "stub":
+        assert c.get(PLAN).status_code == 501
+        assert c.get(PLAN, headers=h[5]).status_code == 403
+        assert c.get(RANK, headers=h[5]).status_code == 403
+        return
+    before = c.get(PLAN).json()
+    first = before["stops"][0]["spotId"]
+    change = {"op": "remove", "spotId": first}
+    assert c.patch(PLAN, json=change, headers=h[1]).status_code == 403
+    assert c.get(PLAN, headers=h[5]).status_code == 403
+    bad = {"ops": [change, {"op": "remove", "spotId": 999}]}
+    assert c.patch(PLAN, json=bad).status_code == 422
+    assert c.get(PLAN).json() == before
+    assert len(c.patch(PLAN, json=change).json()["stops"]) == len(before["stops"]) - 1
+    c.post("/groups/g1/members", json={"username": "ishan"}).raise_for_status()
+    assert c.get(RANK, headers=h[4]).status_code == 403
+    assert c.get(START, headers=h[4]).json() == []
+
+
+def test_disk_error(api, monkeypatch):
+    c, h = api
+    complete(c, h)
+    live = c.app.state.repo.engine.mode != "stub"
+    previous = c.get(PLAN).json()
+    path = c.app.state.repo.path
+    data = path.read_bytes()
+
+    def full(*_):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr("w2.repository.os.replace", full)
+        if live:
+            assert (
+                c.patch(
+                    PLAN,
+                    json={"op": "remove", "spotId": previous["stops"][0]["spotId"]},
+                ).status_code
+                == 503
+            )
+        assert c.post(CHAT, json={"text": "unsaved"}).status_code == 503
+    assert c.get(PLAN).json() == previous
+    assert len(c.get(CHAT).json()["messages"]) == 3
+    assert path.read_bytes() == data and len(list(path.parent.iterdir())) == 1
+
+
+def test_concurrent_requests(api):
+    c, h = api
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        responses = list(
+            pool.map(lambda _: c.post(START, json=DAY).status_code, range(8))
+        )
+        assert sorted(responses) == [201] + [409] * 7
+        answers = list(
+            pool.map(
+                lambda i: c.post(ANS, json=example_answer(i), headers=h[i]), range(4)
+            )
+        )
+        assert all(r.is_success for r in answers)
+        results = list(pool.map(lambda _: c.post(CLOSE).status_code, range(5)))
+        assert sorted(results) == [200] + [409] * 4
+    assert len(c.get(RANK).json()["recommendations"]) == 3
+
+
+def test_routes_and_cors(api):
+    c, _h = api
+    if c.app.state.repo.engine.mode == "stub":
+        assert c.get("/routes?from=1&to=2").status_code == 501
+    else:
+        assert c.get("/routes?from=1&to=2").json()["path"][0] == 1
+        assert c.get("/routes?from=1&to=999").status_code in (404, 422)
+    spots = c.get("/spots?tag=cafe").json()
+    assert spots and all("cafe" in s["tags"] for s in spots)
+    assert c.get("/spots?tag=nothing").status_code == 422
+    for origin, expected in (
+        ("http://localhost:5173", 200),
+        ("https://example.org", 400),
+    ):
+        assert (
+            c.options(
+                CHAT,
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "authorization,content-type",
+                },
+            ).status_code
+            == expected
+        )
+
+
+def test_state_mismatch(tmp_path):
+    path = tmp_path / "data"
+    populate(Repository(path, "stub"))
+    import json
+
+    data = json.loads(path.read_text())
+    data["engine"] = "alternate"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError):
+        Repository(path, "stub")
+    path.write_text("{invalid")
+    with pytest.raises(ValueError):
+        Repository(path, "stub")
+    assert path.read_text() == "{invalid"
+
+
+def test_closed_creator_leaves(api):
+    c, h = api
+    complete(c, h)
+    ranked = c.get(RANK).json()
+    c.delete("/groups/g1/members/me").raise_for_status()
+    assert c.get(POLL, headers=h[1]).json()["editorId"] == "u2"
+    assert c.get(RANK, headers=h[1]).json() == ranked
+    if c.app.state.repo.engine.mode == "stub":
+        assert c.get(RANK).status_code == 403
+        return
+    first = c.get(PLAN, headers=h[1]).json()["stops"][0]["spotId"]
+    c.patch(
+        PLAN, headers=h[1], json={"op": "move_before", "spotId": first, "before": None}
+    ).raise_for_status()
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_no_token_and_recovery(tmp_path, mode):
+    path = tmp_path / "db"
+    with TestClient(create_app(path, mode)) as c:
+        assert c.get("/groups").status_code == 401
+        people = populate(c.app.state.repo)
+        auth = {"Authorization": "Bearer " + people[0][1]}
+        c.post(START, json=DAY, headers=auth).raise_for_status()
+        c.post(ANS, json=example_answer(0), headers=auth).raise_for_status()
+        c.post(CHAT, json={"text": "ಬೆಂಗಳೂರು"}, headers=auth).raise_for_status()
+    with TestClient(create_app(path, mode)) as c:
+        assert c.get(POLL, headers=auth).json()["pendingIds"] == ["u2", "u3", "u4"]
+        assert c.get(CHAT, headers=auth).json()["messages"][-1]["text"] == "ಬೆಂಗಳೂರು"
+
+
+def test_fixed_stub():
+    from w2.stub import recommend
+
+    answers = {"u1": {**example_answer(0), "homeNodeId": 4}}
+    recs = recommend(answers, [(24, 38)])
+    assert [r["spotId"] for r in recs] == [0, 1, 2]
+    assert recommend(answers, [(24, 38)], 2) == recs[:2]
+    assert recommend(answers, []) == []
+    assert recommend(answers, [(24, 38)], 0) == []
+    assert all(r["stub"] and r["perUser"]["u1"]["path"][0] == 4 for r in recs)
+
+
+def test_seed_and_multiple_windows(api):
+    c, h = api
+    db = c.app.state.repo
+    assert len(db.users) == 12 and len(db.groups) == 3
+    assert all(
+        len(group.memberIds) == 4 and group.chat.head for group in db.groups.values()
+    )
+    mask = (15 << 24) | (31 << 43) | (7 << 9)
+    response = complete(c, h, [{"slots": mask}] * 4)
+    assert response["commonSlots"] == [[24, 28], [43, 48]]
+    assert response["fallback"] is None
+    assert c.get(RANK).json()["commonSlots"] == response["commonSlots"]
+
+
+def test_closed_poll_restores(api):
+    c, h = api
+    complete(c, h)
+    before = c.get(RANK).json()
+    db = c.app.state.repo
+    with TestClient(create_app(db.path, db.engine.mode)) as after:
+        assert after.get(RANK, headers=h[3]).json() == before
+        assert after.get(POLL, headers=h[2]).json()["status"] == "closed"
+        assert after.get(START, headers=h[2]).json()[0]["answeredIds"] == [
+            "u1",
+            "u2",
+            "u3",
+            "u4",
+        ]
+
+
+def test_recommend_contract(api, monkeypatch):
+    c, h = api
+    complete(c, h)
+    engine = c.app.state.repo.engine
+    target = engine.planner if engine.mode == "planner" else engine.ranking
+    original = target.recommend
+    calls = []
+
+    def capture(responses, commonSlots, k=3):
+        calls.append((sorted(responses), commonSlots, k))
+        return original(responses, commonSlots, k)
+
+    monkeypatch.setattr(target, "recommend", capture)
+    assert len(c.get(RANK).json()["recommendations"]) == 3
+    assert calls == [(["u1", "u2", "u3", "u4"], [(24, 38)], 3)]
