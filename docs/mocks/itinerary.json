@@ -2,19 +2,19 @@
   "pollId": "demo-1",
   "stops": [
     {
-      "spotId": 9,
-      "startSlot": 23,
-      "endSlot": 25
+      "spotId": 25,
+      "startSlot": 24,
+      "endSlot": 26
     },
     {
-      "spotId": 1,
-      "startSlot": 26,
-      "endSlot": 29
+      "spotId": 27,
+      "startSlot": 27,
+      "endSlot": 31
     },
     {
-      "spotId": 8,
-      "startSlot": 30,
-      "endSlot": 34
+      "spotId": 39,
+      "startSlot": 32,
+      "endSlot": 35
     }
   ],
   "window": [

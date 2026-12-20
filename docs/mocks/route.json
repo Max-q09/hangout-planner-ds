@@ -1,15 +1,23 @@
 {
-  "minutes": 31,
-  "costRs": 0,
+  "minutes": 63,
+  "costRs": 30,
   "path": [
-    8,
-    7,
     6,
-    21
+    7,
+    37,
+    67,
+    69,
+    71,
+    73,
+    58
   ],
   "modes": [
     "walk",
-    "walk",
+    "bus",
+    "bus",
+    "bus",
+    "bus",
+    "bus",
     "walk"
   ]
 }

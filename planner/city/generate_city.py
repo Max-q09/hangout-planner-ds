@@ -17,7 +17,6 @@ from planner.config import (
     EXTRA_TAG_PROB,
     GRID_COLS,
     GRID_ROWS,
-    JITTER,
     MAX_ATTEMPTS,
     METRO_COLS,
     METRO_ROW,
@@ -61,6 +60,16 @@ _NAME_WORDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
 }
 
+# Gentle district anchors around the transit hub (row 4-5, col 7) for spatial realism
+_TAG_ANCHORS: dict[str, tuple[float, float]] = {
+    "cafe": (4.0, 6.2),
+    "food": (4.8, 7.8),
+    "movie": (4.2, 7.2),
+    "shopping": (5.2, 6.8),
+    "gaming": (4.0, 8.0),
+    "park": (5.5, 5.5),
+}
+
 
 def _edge_stats(n1: dict[str, Any], n2: dict[str, Any], mode: str) -> tuple[int, int]:
     """Compute (minutes, costRs) from straight-line km per 02_graph_and_city.md §B2."""
@@ -73,13 +82,16 @@ def _edge_stats(n1: dict[str, Any], n2: dict[str, Any], mode: str) -> tuple[int,
 
 
 def build_city_dict(rng: random.Random, seed_val: int) -> dict[str, Any]:
-    """Build one candidate city dictionary from rng. Time: O(N * (N + E) log E)."""
+    """Build one candidate city dictionary with straight transit corridors and urban zoning."""
     nodes: list[dict[str, Any]] = []
     for r in range(GRID_ROWS):
         for c in range(GRID_COLS):
             nid = r * GRID_COLS + c
-            x = round(c * CELL + rng.uniform(-JITTER, JITTER), 1)
-            y = round(r * CELL + rng.uniform(-JITTER, JITTER), 1)
+            # Keep transit boulevards clean and straight; gentle organic jitter on side streets
+            jx = 0.2 if c == BUS_COL else 1.4
+            jy = 0.0 if r == METRO_ROW else (0.2 if r == BUS_ROW else 1.4)
+            x = round(c * CELL + rng.uniform(-jx, jx), 1)
+            y = round(r * CELL + rng.uniform(-jy, jy), 1)
             nodes.append({"id": nid, "x": x, "y": y, "kind": "junction"})
 
     edges: list[dict[str, Any]] = []
@@ -108,8 +120,7 @@ def build_city_dict(rng: random.Random, seed_val: int) -> dict[str, Any]:
     for i in range(len(METRO_COLS) - 1):
         add_e(METRO_ROW * GRID_COLS + METRO_COLS[i], METRO_ROW * GRID_COLS + METRO_COLS[i + 1], "metro")
 
-    # Assign spots and homes from the 105 best-connected nodes so peripheral corners
-    # remain junctions and V7 (every home reaches >= 5 spots/tag in <= 60 min) is feasible.
+    # Rank nodes by 60-min reachability: top 105 = commercial core (60 spots) + suburbs (45 homes)
     g = Graph()
     for n in nodes:
         g.add_node(n["id"], n["x"], n["y"], "junction")
@@ -120,22 +131,43 @@ def build_city_dict(rng: random.Random, seed_val: int) -> dict[str, Any]:
         range(len(nodes)),
         key=lambda u: (-sum(1 for m in dijkstra(adj, u).minutes if m <= 60), u),
     )
-    pool = list(ranked[: N_SPOTS + N_HOMES])
-    rng.shuffle(pool)
-    spot_nodes = sorted(pool[:N_SPOTS])
-    home_nodes = pool[N_SPOTS : N_SPOTS + N_HOMES]
+    active = ranked[: N_SPOTS + N_HOMES]
+
+    # Downtown commercial core near transit hub; residential homes ringing the core
+    def _core_dist(u: int) -> float:
+        r, c = divmod(u, GRID_COLS)
+        return math.hypot((c - BUS_COL) / 1.55, r - 4.5)
+
+    zoned = sorted(active, key=lambda u: (_core_dist(u) + rng.uniform(-1.0, 1.0), u))
+    spot_nodes = sorted(zoned[:N_SPOTS])
+    home_nodes = zoned[N_SPOTS:]
     for nid in spot_nodes:
         nodes[nid]["kind"] = "spot"
     for nid in home_nodes:
         nodes[nid]["kind"] = "home"
 
-    # Spots: 10 per primary tag, shuffled, assigned to spot nodes
-    primaries = [t for t in TAGS for _ in range(10)]
-    rng.shuffle(primaries)
+    # Assign 10 primary spots per tag with mild district clustering
+    remaining = list(spot_nodes)
+    rng.shuffle(remaining)
+    tag_of_node: dict[int, str] = {}
+    tags_order = list(TAGS)
+    for _ in range(10):
+        rng.shuffle(tags_order)
+        for tag in tags_order:
+            ar, ac = _TAG_ANCHORS[tag]
+            best_u = min(
+                remaining,
+                key=lambda u: math.hypot(u // GRID_COLS - ar, (u % GRID_COLS - ac) * 0.6)
+                + rng.uniform(0.0, 4.5),
+            )
+            tag_of_node[best_u] = tag
+            remaining.remove(best_u)
+
     used_names: dict[str, int] = {}
     spots: list[dict[str, Any]] = []
 
-    for sid, (nid, primary) in enumerate(zip(spot_nodes, primaries)):
+    for sid, nid in enumerate(spot_nodes):
+        primary = tag_of_node[nid]
         lo, hi, base_op, base_cl, _ = TAG_PROFILES[primary]
         price = rng.randrange(lo, hi + 1, 10)
         op = max(0, min(SLOTS_PER_DAY, base_op + rng.choice([-2, 0, 2])))
