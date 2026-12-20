@@ -41,8 +41,3 @@ pip install -r requirements.txt
   - `GET /routes?from=0&to=10`
   - `GET /polls/{id}/itinerary`
   - `PATCH /polls/{id}/itinerary`
-
-## Notes
-
-- See `CHANGES.md` for the recorded city-generator centrality fix that makes validators V1–V9 pass literally without weakening any check.
-- See `QUESTIONS.md` for spec cross-file ambiguities and the G1–G15 decisions applied.
