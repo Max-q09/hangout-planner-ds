@@ -27,8 +27,10 @@ def create_app(path=None, mode=None):
     @asynccontextmanager
     async def lifespan(app):
         app.state.repo = Repository(path or default_path(mode), mode)
-        yield
-        app.state.repo.save_state()
+        try:
+            yield
+        finally:
+            app.state.repo.save_state()
 
     app = FastAPI(
         title="Bengaluru Hangout Planner",

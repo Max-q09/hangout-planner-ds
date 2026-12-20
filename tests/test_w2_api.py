@@ -213,7 +213,7 @@ def test_disk_error(api, monkeypatch):
         raise OSError("disk full")
 
     with monkeypatch.context() as m:
-        m.setattr("w2.repository.os.replace", full)
+        m.setattr("w2.storage.os.replace", full)
         if live:
             assert (
                 c.patch(
@@ -377,3 +377,59 @@ def test_recommend_contract(api, monkeypatch):
     monkeypatch.setattr(target, "recommend", capture)
     assert len(c.get(RANK).json()["recommendations"]) == 3
     assert calls == [(["u1", "u2", "u3", "u4"], [(24, 38)], 3)]
+
+
+def test_changed_city_cannot_reuse_ids(tmp_path):
+    import json
+
+    path = tmp_path / "demo.json"
+    populate(Repository(path, "stub"))
+    state = json.loads(path.read_text(encoding="utf8"))
+    state["cityId"] = "different city"
+    path.write_text(json.dumps(state), encoding="utf8")
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="saved map"):
+        Repository(path, "stub")
+    assert path.read_bytes() == before
+
+
+def test_stale_server_does_not_overwrite_a_newer_snapshot(tmp_path):
+    path = tmp_path / "demo.json"
+    with TestClient(create_app(path, "stub")) as c:
+        headers = {"Authorization": "Bearer " + populate(c.app.state.repo)[0][1]}
+        original = c.get(CHAT, headers=headers).json()
+        newer = Repository(path, "stub")
+        with newer.transaction():
+            newer.send(newer.groups["g1"], "u1", "Written elsewhere")
+        saved = path.read_bytes()
+        response = c.post(CHAT, headers=headers, json={"text": "Stale write"})
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "state_changed"
+        assert c.get(CHAT, headers=headers).json() == original
+    assert path.read_bytes() == saved
+    assert (
+        Repository(path, "stub").groups["g1"].chat.tail.message.text
+        == "Written elsewhere"
+    )
+
+
+def test_empty_server_can_still_be_seeded(tmp_path):
+    path = tmp_path / "new.json"
+    with TestClient(create_app(path, "stub")) as c:
+        assert c.get("/health").is_success
+    assert not path.exists()
+
+
+def test_join_during_poll_and_creator_handoff(api):
+    c, h = api
+    c.post(START, json=DAY, headers=h[1]).raise_for_status()
+    c.post("/groups/g1/members", json={"username": "ishan"}).raise_for_status()
+    for i in range(4):
+        c.post(ANS, json=example_answer(i), headers=h[i]).raise_for_status()
+    assert c.get(POLL).json()["pendingIds"] == ["u5"]
+    assert c.post(CLOSE, headers=h[1]).status_code == 409
+    c.delete("/groups/g1/members/me", headers=h[1]).raise_for_status()
+    assert c.get(POLL).json()["createdBy"] == "u1"
+    c.post(ANS, json=example_answer(1), headers=h[4]).raise_for_status()
+    assert c.post(CLOSE).json()["answeredIds"] == ["u1", "u3", "u4", "u5"]
+    assert c.get(RANK, headers=h[1]).status_code == 403

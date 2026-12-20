@@ -1,6 +1,6 @@
 # Bengaluru Hangout Planner · W2 only
 
-This package contains the Backend A submission. Extract it and run it independently, or copy its contents into the root of either original team repository alongside planner and backend. No W3 files are included or replaced. If you have an older W2 copy, use a clean folder or review those W2 changes first.
+Run the combined API from the repository root with the commands below. The default engine uses planner/ and data/city.json. The W2 package also runs independently with a fixed recommendation stub.
 
 ## Four-week checklist against the artifact
 
@@ -19,7 +19,7 @@ The W2 [API reference](docs/W2-API.md) lists all routes, request fields and erro
 
 ## Start on Windows
 
-1. Extract the ZIP. Use Python 3.11 or later. The reference tests used Python 3.12 on Linux. The Windows launcher itself has not been run on Windows.
+1. Open the project folder. Use Python 3.11 or later. The reference tests used Python 3.12 on Linux. The Windows launcher itself has not been run on Windows.
 2. Double-click **RUN_W2.cmd**. The first dependency installation requires internet access.
 3. Choose **1** for a temporary four-person demo or **4** for W2 tests.
 4. For a persistent sample, choose **3** before starting the server. Keep the private tokens. The seed command will not overwrite an existing state file.
@@ -45,4 +45,8 @@ Run `python -m w2.live_check` separately for an optional local JavaScript check 
 - **Storage** uses a separate file in w2/local for each mode. Set W2_STATE to select another path. Run one process per file. Usernames identify accounts and bearer tokens identify requests. There is no token recovery or public deployment setup.
 - **No shared time** returns an attendance suggestion, never a fabricated group window. If nobody is free, the suggestion is null. Prices are venue costs per person. Fares appear separately.
 
-The package passed 31 standalone Python tests. After adding the same files to either supplied repository, 65 W2 tests passed per checkout, including the standalone cases and both W3 integrations. The optional live JavaScript check passed with all three modes.
+## Saved data after a map change
+
+The app records a map ID in each snapshot so a regenerated city cannot silently change stored homes or stops. If the JSON file is from an earlier build without a map ID, or uses another map, the app stops before writing. Keep the original file and use a fresh path. For PowerShell, set `$env:W2_STATE="w2/local/new-demo.json"` before seeding or starting the API. Keep local snapshots out of Git. An HTTP 409 with code `state_changed` means another writer changed the file. Stop other writers and restart the API.
+
+The W2 tests exercise all available engines. To check the root suite, run `python -m pytest -q`. The separate alternate W3 tests run from backend with `python -m pytest -q tests`.

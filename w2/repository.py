@@ -10,12 +10,12 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from threading import RLock
 
 from .engines import ROOT, Engine, selected_mode
 from .errors import ApiError, ConflictError, InvalidInputError, NotFoundError
 from .models import Answer, Group, Message, Poll, User
+from .storage import SnapshotFile
 from .structures import HashMap, HashSet, availability
 
 
@@ -31,51 +31,33 @@ def default_path(mode):
     return Path(os.getenv("W2_STATE", ROOT / "w2" / "local" / f"{mode}.json"))
 
 
-def atomic_write(path, data):
-    """Put the temporary file on the same filesystem as its destination."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile("w", encoding="utf8", dir=path.parent, delete=False) as f:
-        temp = Path(f.name)
-        try:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        except BaseException:
-            f.close()
-            temp.unlink(missing_ok=True)
-            raise
-    try:
-        os.replace(temp, path)
-    finally:
-        temp.unlink(missing_ok=True)
-
-
 class Repository:
     def __init__(self, path, mode=None):
         mode = mode or selected_mode()
         self.path = Path(path)
+        self.storage = SnapshotFile(self.path)
         self.lock = RLock()
         self.engine = Engine(mode, self)
         self._writing = False
         self._reset()
-        if self.path.exists():
-            raw = self.path.read_text(encoding="utf8")
+        raw = self.storage.previous
+        if raw is not None:
             self._restore(json.loads(raw))
-            self._committed = raw
-        else:
-            self._committed = self._encode()
+        self._committed = self._encode()
 
     def _reset(self):
         self.users, self.names, self.tokens = HashMap(), HashMap(), HashMap()
         self.groups, self.polls = HashMap(), HashMap()
 
     def _encode(self):
-        # Native JSON records are only the wire/storage format, never live indexes.
+        # Hash chains reorder on restore. Sort keys so rollback cannot turn into
+        # a spurious write on shutdown. Preserve message, poll and stop order.
         state = {
             "version": 1,
             "engine": self.engine.mode,
-            "users": [asdict(u) for u in self.users.values()],
-            "sessions": list(self.tokens.items()),
+            "cityId": self.engine.city_id,
+            "users": [asdict(self.users[k]) for k in sorted(self.users)],
+            "sessions": sorted(self.tokens.items()),
             "groups": [
                 {
                     "id": g.id,
@@ -85,7 +67,7 @@ class Repository:
                     "pollIds": g.pollIds,
                     "messages": [asdict(m) for m in g.chat],
                 }
-                for g in self.groups.values()
+                for _, g in sorted(self.groups.items())
             ],
             "polls": [
                 {
@@ -95,21 +77,30 @@ class Repository:
                     "date": p.date,
                     "status": p.status,
                     "responses": [
-                        (uid, a.model_dump()) for uid, a in p.responses.items()
+                        (uid, a.model_dump()) for uid, a in sorted(p.responses.items())
                     ],
                 }
-                for p in self.polls.values()
+                for _, p in sorted(self.polls.items())
             ],
             "itineraries": self.engine.dump(),
         }
         return json.dumps(
-            state, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+            state,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+            sort_keys=True,
         )
 
     def _restore(self, state):
         if state["version"] != 1 or state["engine"] != self.engine.mode:
             raise ValueError(
                 "State version or W3 engine mismatch. Use a separate W2_STATE file."
+            )
+        if state.get("cityId") != self.engine.city_id:
+            raise ValueError(
+                "The saved map differs or has no map ID. Keep this file and choose a "
+                "fresh W2_STATE path to avoid reusing old home and spot IDs."
             )
         self._reset()
         for row in state["users"]:
@@ -148,12 +139,15 @@ class Repository:
             # W3 calls this inside PATCH. Let the surrounding transaction commit once.
             if not self._writing:
                 raw = self._encode()
-                atomic_write(self.path, raw)
-                self._committed = raw
+                if raw != self._committed:
+                    self.storage.write(raw)
+                    self._committed = raw
 
     @contextmanager
     def transaction(self):
         with self.lock:
+            if self._writing:
+                raise RuntimeError("Nested transactions are not supported")
             self._writing = True
             try:
                 yield

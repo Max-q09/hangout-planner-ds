@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
 from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 
 from .errors import ConflictError, InvalidInputError, W3Required
@@ -50,6 +52,10 @@ class Engine:
             raw = deepcopy(graph.CITY)
         else:
             raise ValueError("W3_ENGINE must be planner, alternate or stub")
+        # A teammate can regenerate a different city under the same engine name.
+        # IDs are meaningful only for that particular node, spot and edge layout.
+        layout = json.dumps(raw, sort_keys=True, separators=(",", ":"))
+        self.city_id = sha256(layout.encode("utf8")).hexdigest()
         self.load({})
         # Both city generators use a 15 x 10 row-major synthetic grid.
         raw["city"] = "Bengaluru"
@@ -58,15 +64,12 @@ class Engine:
         self.homes, self.spots, self.tags = HashSet(), HashMap(), HashMap()
         for node in raw["nodes"]:
             row, col = divmod(node["id"], 15)
-            node["area"] = (
-                AREAS[row // 2][col // 3]
-                if mode != "stub"
-                else (
-                    ("Cubbon Park", "Jayanagar", "Koramangala")[node["id"] - 12]
-                    if node["kind"] == "spot"
-                    else AREAS[node["y"] + 1][node["x"] + 1]
-                )
-            )
+            if mode != "stub":
+                node["area"] = AREAS[row // 2][col // 3]
+            elif node["kind"] == "spot":
+                node["area"] = ("Cubbon Park", "Jayanagar", "Koramangala")[node["x"]]
+            else:
+                node["area"] = AREAS[node["y"] + 1][node["x"] + 1]
             if node["kind"] == "home":
                 self.homes.add(node["id"])
         for spot in raw["spots"]:
@@ -154,12 +157,20 @@ class Engine:
         """Create once on close. Reads must never undo an edit."""
         if self.mode == "stub":
             return
-        results = self.rank(poll)["recommendations"]
-        if not results:
+        if not poll.common:
             return
         if self.mode == "planner":
-            self.planner.get_itinerary(poll.id)
-        else:
+            # The W3 service ranks and creates the itinerary itself. Do not rank twice.
+            from planner.errors import ConflictError as PlanningConflict
+
+            try:
+                self.planner.get_itinerary(poll.id)
+            except PlanningConflict as exc:
+                if exc.code != "no_recommendation":
+                    raise
+            return
+        results = self.rank(poll)["recommendations"]
+        if results:
             self.plans.create(
                 poll.id,
                 [r["spotId"] for r in results],
