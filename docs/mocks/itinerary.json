@@ -1,0 +1,25 @@
+{
+  "pollId": "demo-1",
+  "stops": [
+    {
+      "spotId": 9,
+      "startSlot": 23,
+      "endSlot": 25
+    },
+    {
+      "spotId": 1,
+      "startSlot": 26,
+      "endSlot": 29
+    },
+    {
+      "spotId": 8,
+      "startSlot": 30,
+      "endSlot": 34
+    }
+  ],
+  "window": [
+    22,
+    36
+  ],
+  "warnings": []
+}
