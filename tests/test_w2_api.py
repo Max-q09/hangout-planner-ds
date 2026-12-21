@@ -433,3 +433,93 @@ def test_join_during_poll_and_creator_handoff(api):
     c.post(ANS, json=example_answer(1), headers=h[4]).raise_for_status()
     assert c.post(CLOSE).json()["answeredIds"] == ["u1", "u3", "u4", "u5"]
     assert c.get(RANK, headers=h[1]).status_code == 403
+
+
+WEEK = {"dates": ["2027-01-04", "2027-01-02", "2027-01-03"]}
+
+
+def answer_all(c, h, days, duration=None):
+    for i in range(4):
+        body = {**example_answer(i), "days": days[i]}
+        if duration:
+            body["durationSlots"] = duration[i]
+        assert c.post(ANS, headers=h[i], json=body).status_code == 200
+
+
+def test_poll_offers_several_days(api):
+    c, h = api
+    poll = c.post(START, json=WEEK).json()
+    assert poll["dates"] == ["2027-01-02", "2027-01-03", "2027-01-04"]
+    assert poll["date"] == "2027-01-02" and poll["durationSlots"] is None
+    for bad in (
+        {},
+        {"date": "2027-01-02", "dates": ["2027-01-02"]},
+        {"dates": []},
+        {"dates": ["2027-1-2"]},
+        {"dates": [f"2027-01-{d:02}" for d in range(1, 9)]},
+    ):
+        assert c.post("/groups/g1/polls", json=bad).status_code == 422
+    answer = example_answer(0)
+    assert c.post(ANS, json={**answer, "days": ["2027-02-01"]}).status_code == 422
+    assert c.post(ANS, json={**answer, "days": ["2027-01-02"] * 2}).status_code == 422
+    assert c.post(ANS, json={**answer, "durationSlots": 3}).status_code == 422
+    mine = c.post(ANS, json=answer).json()["myResponse"]
+    assert mine["days"] == poll["dates"] and mine["durationSlots"] is None
+
+
+def test_closing_picks_the_first_day_everyone_can_make(api):
+    c, h = api
+    c.post(START, json=WEEK).raise_for_status()
+    everyone = ["2027-01-03", "2027-01-04"]
+    answer_all(c, h, [["2027-01-02", *everyone], everyone, everyone, ["2027-01-03"]])
+    closed = c.post(CLOSE).json()
+    assert closed["date"] == "2027-01-03" and closed["commonSlots"] == [[24, 38]]
+    assert c.get(RANK).json()["recommendations"]
+
+
+def test_no_shared_day_reports_the_best_half_hour(api):
+    c, h = api
+    c.post(START, json=WEEK).raise_for_status()
+    one, two, three = "2027-01-02", "2027-01-03", "2027-01-04"
+    answer_all(c, h, [[one, two], [two], [two, three], [one, three]])
+    closed = c.post(CLOSE).json()
+    assert closed["commonSlots"] == []
+    assert closed["date"] == two and closed["fallback"]["availableCount"] == 3
+    assert c.get(RANK).json()["recommendations"] == []
+
+
+def test_duration_sets_the_planned_window(api):
+    c, h = api
+    c.post(START, json=DAY).raise_for_status()
+    answer_all(c, h, [["2027-01-02"]] * 4, duration=[8, 6, 12, 16])
+    closed = c.post(CLOSE).json()
+    # Shared 24-38 is seven hours, the shortest ask is three, and the plan keeps to it.
+    assert closed["durationSlots"] == 6
+    assert closed["commonSlots"] == [[24, 38]]
+    assert c.app.state.repo.common_slots(c.app.state.repo.polls["p1"]) == [(24, 30)]
+    for rec in c.get(RANK).json()["recommendations"]:
+        assert rec.get("window", [24, 30]) == [24, 30]
+    plan = c.get(PLAN)
+    if plan.status_code == 200:
+        assert plan.json().get("window", [24, 30]) == [24, 30]
+        assert all(s["endSlot"] <= 30 for s in plan.json()["stops"])
+
+
+def test_a_long_hangout_needs_a_long_shared_window(api):
+    c, h = api
+    c.post(START, json=DAY).raise_for_status()
+    answer_all(c, h, [["2027-01-02"]] * 4, duration=[16, 16, 16, 16])
+    closed = c.post(CLOSE).json()
+    assert closed["commonSlots"] == [] and closed["fallback"]["availableCount"] == 4
+
+
+def test_days_and_duration_survive_a_restart(api):
+    c, h = api
+    c.post(START, json=WEEK).raise_for_status()
+    answer_all(c, h, [["2027-01-04"]] * 4, duration=[6] * 4)
+    c.post(CLOSE).raise_for_status()
+    with TestClient(create_app(c.app.state.repo.path, c.app.state.repo.engine.mode)) as again:
+        poll = again.get(POLL, headers=h[0]).json()
+        assert poll["date"] == "2027-01-04" and poll["durationSlots"] == 6
+        assert poll["dates"] == ["2027-01-02", "2027-01-03", "2027-01-04"]
+        assert poll["commonSlots"] == [[24, 38]]

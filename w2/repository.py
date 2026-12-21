@@ -16,7 +16,7 @@ from .engines import ROOT, Engine, selected_mode
 from .errors import ApiError, ConflictError, InvalidInputError, NotFoundError
 from .models import Answer, Group, Message, Poll, User
 from .storage import SnapshotFile
-from .structures import HashMap, HashSet, availability
+from .structures import HashMap, HashSet, plan_windows, schedule
 
 
 class Forbidden(ApiError):
@@ -75,6 +75,7 @@ class Repository:
                     "groupId": p.groupId,
                     "createdBy": p.createdBy,
                     "date": p.date,
+                    "dates": p.dates,
                     "status": p.status,
                     "responses": [
                         (uid, a.model_dump()) for uid, a in sorted(p.responses.items())
@@ -127,10 +128,12 @@ class Repository:
             poll = Poll(
                 row["id"], row["groupId"], row["createdBy"], row["date"], row["status"]
             )
+            # Older saves hold one day per poll.
+            poll.dates = row.get("dates") or [row["date"]]
             for uid, answer in row["responses"]:
                 poll.responses.put(uid, Answer.model_validate(answer))
             if poll.status == "closed":
-                poll.common, poll.fallback = availability(poll.responses)
+                self.settle(poll)
             self.polls.put(poll.id, poll)
         self.engine.load(state["itineraries"])
 
@@ -227,10 +230,17 @@ class Repository:
         group.chat.append(message)
         return message
 
-    def start(self, group, uid, day):
+    def settle(self, poll):
+        """Fix the day, the shared runs and the planned length from the answers."""
+        poll.date, poll.common, poll.fallback, poll.duration = schedule(
+            poll.responses, poll.dates
+        )
+
+    def start(self, group, uid, days):
         if self.active(group):
             raise ConflictError("One open poll per group", code="open_poll_exists")
-        poll = Poll(f"p{len(self.polls) + 1}", group.id, uid, day)
+        poll = Poll(f"p{len(self.polls) + 1}", group.id, uid, days[0])
+        poll.dates = list(days)
         self.polls.put(poll.id, poll)
         group.pollIds.append(poll.id)
         return poll
@@ -239,7 +249,8 @@ class Repository:
         return self.polls.get(str(poll_id))
 
     def common_slots(self, poll):
-        return list(poll.common)
+        # W3 plans inside these windows, so they stop at the length the group asked for.
+        return plan_windows(poll.common, poll.duration)
 
     def access(self, pid, uid, *, closed=False):
         poll = self.get_poll(pid)
@@ -260,6 +271,10 @@ class Repository:
                 update={"homeNodeId": self.users[uid].homeNodeId}
             )
         self.check_home(answer.homeNodeId)
+        if answer.days is None:
+            answer = answer.model_copy(update={"days": list(poll.dates)})
+        elif any(day not in poll.dates for day in answer.days):
+            raise InvalidInputError("Choose days from the ones the poll offers")
         poll.responses.put(uid, answer)
 
     def close(self, poll, uid):
@@ -274,7 +289,7 @@ class Repository:
             raise ConflictError(
                 "Waiting for every member to answer", code="missing_responses"
             )
-        poll.common, poll.fallback = availability(poll.responses)
+        self.settle(poll)
         poll.status = "closed"
         self.engine.prepare(poll)
 
@@ -313,6 +328,8 @@ class Repository:
             "groupId": p.groupId,
             "createdBy": p.createdBy,
             "date": p.date,
+            "dates": p.dates,
+            "durationSlots": p.duration,
             "status": p.status,
             "answeredIds": sorted(p.responses),
             "pendingIds": waiting,

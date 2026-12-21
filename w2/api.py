@@ -204,7 +204,7 @@ def create_app(path=None, mode=None):
         db = app.state.repo
         with db.transaction():
             g = db.member_group(gid, uid)
-            return db.poll_view(db.start(g, uid, body.date.isoformat()), uid)
+            return db.poll_view(db.start(g, uid, body.days()), uid)
 
     @app.get("/polls/{pid}", tags=["Polls"])
     def status(pid: str, uid: str = Depends(current)):

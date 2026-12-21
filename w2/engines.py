@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .errors import ConflictError, InvalidInputError, W3Required
-from .structures import HashMap, HashSet
+from .structures import HashMap, HashSet, plan_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 HAS_PLANNER = (ROOT / "planner/service.py").is_file()
@@ -118,11 +118,10 @@ class Engine:
         return {"minutes": minutes, "costRs": cost, "path": path}
 
     def rank(self, poll):
+        windows = plan_windows(poll.common, poll.duration)
         if self.mode == "planner":
             results = (
-                self.planner.recommend(poll.responses, poll.common, k=3)
-                if poll.common
-                else []
+                self.planner.recommend(poll.responses, windows, k=3) if windows else []
             )
             if results:
                 diag = {
@@ -133,17 +132,17 @@ class Engine:
                 }
             else:
                 _, diag = self.planner.recommend_with_diagnostics(
-                    poll.responses, poll.common
+                    poll.responses, windows
                 )
         else:
             answers = HashMap()
             for uid, answer in poll.responses.items():
                 answers.put(uid, answer.model_dump())
-            results = self.ranking.recommend(answers, poll.common)
+            results = self.ranking.recommend(answers, windows)
             diag = {
                 "reason": None
                 if results
-                else ("no_common_window" if not poll.common else "no_matching_spot"),
+                else ("no_common_window" if not windows else "no_matching_spot"),
                 "minBudget": min(a.budgetMax for a in poll.responses.values()),
             }
         if self.mode == "stub":
@@ -174,7 +173,7 @@ class Engine:
             self.plans.create(
                 poll.id,
                 [r["spotId"] for r in results],
-                poll.common,
+                plan_windows(poll.common, poll.duration),
                 [r.homeNodeId for r in poll.responses.values()],
             )
 
