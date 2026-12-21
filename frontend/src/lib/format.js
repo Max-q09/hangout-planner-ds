@@ -44,6 +44,14 @@ export function shortDate(iso) {
   const d = new Date(iso + "T00:00:00");
   return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
+// "Sat 2 Jan" for one day, "Sat 2 Jan, Sun 3 Jan" for several.
+export const dayList = (dates) => dates.map(shortDate).join(" · ");
+// Half-hour slots as a length: 4 -> "2 hours", 5 -> "2½ hours", 1 -> "30 min".
+export function hours(slots) {
+  if (slots < 2) return `${slots * 30} min`;
+  const h = Math.floor(slots / 2);
+  return `${h}${slots % 2 ? "½" : ""} ${h === 1 && !(slots % 2) ? "hour" : "hours"}`;
+}
 export function clock(isoTime) {
   return new Date(isoTime).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
 }

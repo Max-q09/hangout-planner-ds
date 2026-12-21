@@ -3,7 +3,7 @@ import { useApp } from "../App.jsx";
 import { decodeSlots } from "../api/index.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
-import { lineColour, longDate, names, runs, rupees, span, TAG_LABEL } from "../lib/format.js";
+import { dayList, hours, lineColour, longDate, names, runs, rupees, shortDate, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
 import { ErrorNote, Gate } from "../components/States.jsx";
 
@@ -82,7 +82,7 @@ function Status({ poll, group, error }) {
 
   return (
     <Screen back={`/g/${poll.groupId}`} title="Hangout poll" sub={group.name} dock={dock}>
-      <h2 className="page-title">{longDate(poll.date)}</h2>
+      <h2 className="page-title">{poll.dates.length > 1 ? dayList(poll.dates) : longDate(poll.date)}</h2>
       <p className="tally">
         <strong>{poll.answeredIds.length}</strong> of {everyone.length} answered
       </p>
@@ -103,6 +103,18 @@ function Status({ poll, group, error }) {
         <section className="my-answer">
           <h3>Your answer</h3>
           <dl>
+            {poll.dates.length > 1 && (
+              <>
+                <dt>Days</dt>
+                <dd>{mine.days?.length ? dayList(mine.days) : "None of these days"}</dd>
+              </>
+            )}
+            {mine.durationSlots && (
+              <>
+                <dt>Length</dt>
+                <dd>{hours(mine.durationSlots)}</dd>
+              </>
+            )}
             <dt>Free</dt>
             <dd>{free.length ? free.map(([a, b]) => span(a, b)).join(", ") : "Not free that day"}</dd>
             <dt>Activities</dt>

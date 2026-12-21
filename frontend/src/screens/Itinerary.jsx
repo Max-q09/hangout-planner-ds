@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useApp } from "../App.jsx";
 import { useLoad } from "../lib/useLoad.js";
 import { rupees, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
 import { ErrorNote, Gate } from "../components/States.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { ItineraryMap } from "../components/ItineraryMap.jsx";
+import { useRoutes } from "../lib/useRoutes.js";
 import { usePlan } from "./Results.jsx";
 
 const REVEAL = 96;
@@ -20,7 +22,7 @@ export default function Itinerary({ pid }) {
   );
 }
 
-function Plan({ pid, poll, nameOf }) {
+function Plan({ pid, poll, nameOf, ids }) {
   const { api, session, spotsById, notify } = useApp();
   const editor = poll.editorId === session.user.id;
   const [held, setHeld] = useState(false);
@@ -50,6 +52,9 @@ function Plan({ pid, poll, nameOf }) {
       {(data) => (
         <>
           <h2 className="page-title">{span(...data.window)}</h2>
+          <div className="plan-map">
+            <ItineraryMap stops={data.stops} ids={ids} />
+          </div>
           <p className="muted">
             {editor
               ? "Drag a stop by its handle to reorder. Swipe a stop left to remove it. Times adjust when you change the order."
@@ -95,30 +100,16 @@ function friendly(w, spotsById) {
 }
 
 function Stops({ stops, editor, saving, onMove, onRemove, onHold }) {
-  const { api, spotsById } = useApp();
+  const { spotsById } = useApp();
   const list = useRef();
   const [drag, setDrag] = useState(null);
   const [settle, setSettle] = useState(false);
   const [open, setOpen] = useState(null);
   const swipe = useRef(null);
   const [swipeX, setSwipeX] = useState({ id: null, x: 0 });
-  const [legs, setLegs] = useState({});
-  const cache = useRef(new Map());
-
-  // Travel time between consecutive stops, fetched from /routes and cached per pair.
+  // Travel time between consecutive stops, from /routes (shared with the map).
   const pairs = stops.slice(1).map((s, i) => [spotsById.get(stops[i].spotId)?.nodeId, spotsById.get(s.spotId)?.nodeId]);
-  const pairKey = pairs.map((p) => p.join("-")).join(",");
-  useEffect(() => {
-    for (const [a, b] of pairs) {
-      const k = `${a}-${b}`;
-      if (a == null || b == null || cache.current.has(k)) continue;
-      cache.current.set(k, null);
-      api
-        .route(a, b)
-        .then((r) => setLegs((l) => ({ ...l, [k]: r })))
-        .catch(() => cache.current.delete(k));
-    }
-  }, [pairKey, api]); // eslint-disable-line react-hooks/exhaustive-deps
+  const route = useRoutes(pairs);
 
   const gap = (r) => (r.length > 1 ? r[1].top - r[0].top - r[0].h : 12);
   const shift = (j) => {
@@ -194,7 +185,7 @@ function Stops({ stops, editor, saving, onMove, onRemove, onHold }) {
       {stops.map((stop, i) => {
         const spot = spotsById.get(stop.spotId);
         const prev = i > 0 ? spotsById.get(stops[i - 1].spotId) : null;
-        const leg = prev && legs[`${prev.nodeId}-${spot?.nodeId}`];
+        const leg = prev && spot ? route(prev.nodeId, spot.nodeId) : null;
         const dragging = drag?.from === i;
         const x = swipeX.id === stop.spotId ? swipeX.x : open === stop.spotId ? -REVEAL : 0;
         return (
@@ -234,7 +225,10 @@ function Stops({ stops, editor, saving, onMove, onRemove, onHold }) {
                     {leg ? `${leg.minutes} min ${via(leg.modes)} from ${prev?.name}` : `From ${prev?.name}`}
                   </p>
                 )}
-                <strong>{spot?.name ?? `Spot ${stop.spotId}`}</strong>
+                <strong>
+                  <span className="stop-no">{i + 1}</span>
+                  {spot?.name ?? `Spot ${stop.spotId}`}
+                </strong>
                 <span>
                   {(spot?.tags ?? []).map((t) => TAG_LABEL[t]).join(", ")}
                   {spot?.area ? ` in ${spot.area}` : ""}

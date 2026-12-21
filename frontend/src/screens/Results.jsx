@@ -1,7 +1,7 @@
 import { useApp } from "../App.jsx";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
-import { lineColour, longDate, rupees, span, TAG_LABEL } from "../lib/format.js";
+import { hours, lineColour, longDate, rupees, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
 import { Empty, Gate } from "../components/States.jsx";
 import { Icon } from "../components/Icon.jsx";
@@ -65,13 +65,14 @@ function Body({ poll, results, ids, nameOf, pid }) {
         {commonSlots.length ? (
           <>
             <p>Everyone's free on {longDate(poll.date)}</p>
-            <h2>{span(...commonSlots[0])}</h2>
+            <h2>{span(...(poll.durationSlots ? [commonSlots[0][0], Math.min(commonSlots[0][1], commonSlots[0][0] + poll.durationSlots)] : commonSlots[0]))}</h2>
+            {poll.durationSlots && <p className="muted">Planned for {hours(poll.durationSlots)}, the shortest length anyone asked for.</p>}
             {commonSlots.length > 1 && <p className="muted">Also {commonSlots.slice(1).map((w) => span(...w)).join(", ")}</p>}
           </>
         ) : (
           <>
             <p>{longDate(poll.date)}</p>
-            <h2 className="none">No two hours work for everyone</h2>
+            <h2 className="none">No stretch of {hours(poll.durationSlots ?? 4)} works for everyone</h2>
             {fallback ? (
               <p className="muted">
                 The best half-hour is {span(fallback.startSlot, fallback.endSlot)}, when {fallback.availableCount} of{" "}

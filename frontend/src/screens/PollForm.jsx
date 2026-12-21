@@ -3,11 +3,13 @@ import { useApp } from "../App.jsx";
 import { decodeSlots, encodeSlots, slotTime } from "../api/index.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
-import { longDate, runs, span, TAG_LABEL, TAGS } from "../lib/format.js";
+import { hours, longDate, runs, shortDate, span, TAG_LABEL, TAGS } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
 import { ErrorNote, Gate } from "../components/States.jsx";
 
-const STEPS = ["Day", "Free time", "Activities", "Budget"];
+const STEPS = ["Days", "Length", "Time", "Activity", "Budget"];
+// How long the hangout lasts, in half-hours. The plan needs a shared stretch this long.
+const LENGTHS = [4, 6, 8, 10, 12, 16];
 const PRESETS = [
   ["Morning", 18, 24],
   ["Afternoon", 24, 34],
@@ -50,6 +52,8 @@ function Form({ poll, group }) {
     if (mine) for (const i of decodeSlots(mine.slots)) on[i] = true;
     return on;
   });
+  const [days, setDays] = useState(() => new Set(mine?.days ?? poll.dates));
+  const [length, setLength] = useState(mine?.durationSlots ?? 6);
   const [acts, setActs] = useState(() => new Set(mine?.activities ?? []));
   const [budget, setBudget] = useState(mine?.budgetMax ?? 500);
   const [busy, setBusy] = useState(false);
@@ -61,14 +65,21 @@ function Form({ poll, group }) {
     setStep(to);
     scrollTo(0, 0);
   };
-  const canNext = step !== 2 || acts.size > 0;
+  const canNext = step !== 3 || acts.size > 0;
+  const many = poll.dates.length > 1;
 
   async function send() {
     setBusy(true);
     setError(null);
     try {
       const slots = encodeSlots(free.flatMap((on, i) => (on ? [i] : [])));
-      await api.respond(poll.id, { slots, activities: TAGS.filter((t) => acts.has(t)), budgetMax: budget });
+      await api.respond(poll.id, {
+        slots,
+        days: poll.dates.filter((d) => days.has(d)),
+        durationSlots: length,
+        activities: TAGS.filter((t) => acts.has(t)),
+        budgetMax: budget,
+      });
       notify(mine ? "Answer updated" : "Answer sent");
       go(`/p/${poll.id}`, { replace: true });
     } catch (e) {
@@ -112,17 +123,63 @@ function Form({ poll, group }) {
       </ol>
 
       <section className={`step enter-${dir}`} key={step}>
-        {step === 0 && (
+        {step === 0 && !many && (
           <>
             <h2 className="step-title">{longDate(poll.date)}</h2>
             <p className="muted">
-              {creator ? `${creator} picked this day.` : "This is the day for the hangout."} Next, mark when you're free
-              on it, what you'd like to do and what you can spend.
+              {creator ? `${creator} picked this day.` : "This is the day for the hangout."} Next, say how long you want
+              to hang out, when you're free, what you'd like to do and what you can spend.
             </p>
           </>
         )}
-        {step === 1 && <FreeTime free={free} setFree={setFree} />}
-        {step === 2 && (
+        {step === 0 && many && (
+          <>
+            <h2 className="step-title">Which days can you make?</h2>
+            <p className="muted">
+              {creator ? `${creator} offered these days.` : "These days are on offer."} The plan uses the first day that
+              everyone can make.
+            </p>
+            <div className="chips">
+              {poll.dates.map((d) => (
+                <button
+                  key={d}
+                  className={`chip ${days.has(d) ? "on" : ""}`}
+                  aria-pressed={days.has(d)}
+                  onClick={() =>
+                    setDays((cur) => {
+                      const n = new Set(cur);
+                      n.has(d) ? n.delete(d) : n.add(d);
+                      return n;
+                    })
+                  }
+                >
+                  {shortDate(d)}
+                </button>
+              ))}
+            </div>
+            {days.size === 0 && <p className="note">With no day ticked, you can't make any of them.</p>}
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <h2 className="step-title">How long should the hangout be?</h2>
+            <p className="muted">Pick the time you'd like to spend together. The plan is as long as the shortest answer in the group.</p>
+            <div className="chips">
+              {LENGTHS.map((n) => (
+                <button
+                  key={n}
+                  className={`chip ${length === n ? "on" : ""}`}
+                  aria-pressed={length === n}
+                  onClick={() => setLength(n)}
+                >
+                  {hours(n)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {step === 2 && <FreeTime free={free} setFree={setFree} length={length} />}
+        {step === 3 && (
           <>
             <h2 className="step-title">What would you like to do?</h2>
             <p className="muted">Pick at least one. Spots that match more people rank higher.</p>
@@ -146,7 +203,7 @@ function Form({ poll, group }) {
             </div>
           </>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <>
             <h2 className="step-title">How much can you spend?</h2>
             <p className="muted">Per person, at one spot. Travel fares are shown separately.</p>
@@ -176,7 +233,7 @@ function Form({ poll, group }) {
   );
 }
 
-function FreeTime({ free, setFree }) {
+function FreeTime({ free, setFree, length }) {
   const drag = useRef(null);
   const free0 = runs(free);
 
@@ -212,7 +269,9 @@ function FreeTime({ free, setFree }) {
   return (
     <>
       <h2 className="step-title">When are you free?</h2>
-      <p className="muted">Tap or drag across the half-hours you could meet. The plan needs two hours that everyone shares.</p>
+      <p className="muted">
+        Tap or drag across the half-hours you could meet. The plan needs {hours(length)} in a row that everyone shares.
+      </p>
       <div className="chips small">
         {PRESETS.map(([label, a, b]) => (
           <button key={label} className="chip" onClick={() => setFree((cur) => cur.map((v, i) => v || (i >= a && i < b)))}>
@@ -246,6 +305,12 @@ function FreeTime({ free, setFree }) {
       <p className="free-summary" aria-live="polite">
         {free0.length ? `Free ${free0.map(([a, b]) => span(a, b)).join(", ")}` : "No free time marked yet. Sending with none means you can't make it."}
       </p>
+      {free0.length > 0 && !free0.some(([a, b]) => b - a >= length) && (
+        <p className="note">
+          Your longest stretch is shorter than {hours(length)}, so this plan can't work unless you free up more time or
+          pick a shorter length.
+        </p>
+      )}
     </>
   );
 }

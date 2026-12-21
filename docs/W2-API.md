@@ -52,10 +52,10 @@ Send JSON. Protected routes require `Authorization: Bearer <token>`. Public rout
 | DELETE /groups/{gid}/members/me | — | Empty success (204) |
 | POST /groups/{gid}/messages | text | Message with server ID, senderId and UTC sentAt (201) |
 | GET /groups/{gid}/messages | Optional before=messageId | messages in chronological order, nextBefore or null |
-| POST /groups/{gid}/polls | date as YYYY-MM-DD | Open poll (201) |
+| POST /groups/{gid}/polls | `date` as YYYY-MM-DD, or `dates`: 1 to 7 candidate days | Open poll with `dates` (201) |
 | GET /groups/{gid}/polls | — | Visible polls, newest first |
 | GET /polls/{pid} | — | Poll status and the viewer's own response |
-| POST /polls/{pid}/responses | slots, activities, budgetMax, optional homeNodeId | Updated poll, overwrites own previous answer |
+| POST /polls/{pid}/responses | slots, activities, budgetMax, optional homeNodeId, `days` (subset of the poll's dates, default all) and `durationSlots` (4 to 16 half-hours, default none) | Updated poll, overwrites own previous answer |
 | POST /polls/{pid}/close | — | Creator only, requires all current members |
 | GET /polls/{pid}/recommendations | — | pollId, commonSlots, fallback, recommendations, diagnostics |
 | GET /polls/{pid}/itinerary | — | pollId, stops, optional window and warnings |
@@ -63,7 +63,7 @@ Send JSON. Protected routes require `Authorization: Bearer <token>`. Public rout
 
 ## Time and display rules
 
-- The creator sets one date for the group. Every user selects availability on that date. Slot 0 begins at midnight IST. A range [24,38) means 12:00 to 19:00 with 38 excluded. Slot boundary 48 means 24:00.
+- The creator offers one or more candidate days (`dates`, at most seven). Each member ticks the days they can make (`days`) and marks free half-hours once, which apply to every day they ticked. On close, `date` becomes the first day everyone can make with a shared run long enough; with no such day it is the day the most members can make. Each member can also say how long they want to hang out (`durationSlots`, in half-hours). The group length is the shortest answer, reported as `durationSlots` on the poll. Shared runs must be at least that long (four half-hours if nobody answered), and W3 plans inside the first `durationSlots` half-hours of each run, while `commonSlots` still lists the whole runs. Slot 0 begins at midnight IST. A range [24,38) means 12:00 to 19:00 with 38 excluded. Slot boundary 48 means 24:00.
 - Use encodeSlots on selected **indices**. It returns a safe JSON number. JS bitwise operations on ordinary numbers lose the upper bits. Use decodeSlots to restore the 48-cell grid.
 - The six tags are cafe, movie, park, gaming, food and shopping. Pick at least one. A zero mask means unavailable. Zero rupees permits free spots. Budget is per person per spot, with fare shown separately.
 - For chat, call `const stop = api.watchChat(gid, onPage, onError)` and return stop from the React effect. It fetches immediately and waits three seconds after each completed request. Merge messages by ID, preserve older pages and render text as text. Fetch older messages with api.messages(gid, nextBefore).

@@ -637,6 +637,31 @@ textarea:focus {
     transform: scale(1.25);
   }
 }
+.route.leg .casing {
+  stroke-width: 3.4;
+}
+.route.leg .stroke {
+  stroke-width: 1.9;
+}
+.stop-pin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 420ms var(--ease) both;
+  animation-delay: calc(var(--n) * 160ms + 500ms);
+}
+.stop-pin circle {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 0.9;
+}
+.stop-pin text {
+  fill: #fff;
+  font-size: 3.6px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
 .pick {
   cursor: pointer;
   outline: none;
@@ -955,11 +980,11 @@ textarea:focus {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
 }
 .steps li {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--slate);
 }
@@ -1360,6 +1385,25 @@ input[type="range"]::-moz-range-thumb {
 .map-caption {
   color: var(--slate);
 }
+.map-tall {
+  animation: fade 250ms;
+}
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plan-list li {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.plan-list .stop-no {
+  margin: 0;
+}
 .map-caption strong {
   color: var(--ink);
 }
@@ -1474,6 +1518,22 @@ input[type="range"]::-moz-range-thumb {
 .stop-main > span {
   font-size: var(--t-small);
   color: var(--slate);
+}
+.stop-no {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+.plan-map {
+  margin-bottom: 16px;
 }
 .leg {
   font-size: 12px;

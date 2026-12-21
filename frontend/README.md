@@ -10,11 +10,11 @@ A React app for phones that covers all eight PRD screens: sign-up, groups, chat,
 4. On the phones:
    - Everyone signs up and picks a home.
    - One person creates a group and adds the others.
-   - That person starts a poll, and everyone answers.
+   - That person starts a poll by ticking the days that could work, and everyone answers: days they can make, how long to hang out, free time, activities and budget.
    - The poll's creator taps **Close and plan**.
    - All phones move to the results.
 
-The poll can't close until every member has answered, so give the demo group only the people holding phones. For results, the answers need at least two free hours in common, and budgets that a spot can fit.
+The poll can't close until every member has answered, so give the demo group only the people holding phones. For results, the answers need a free stretch in common on one of the offered days that is as long as the shortest length anyone picked (at least two hours), and budgets that a spot can fit.
 
 Demo data is saved in `w2/local/demo.json`. Delete that file while the API is stopped to start again with nobody signed up.
 

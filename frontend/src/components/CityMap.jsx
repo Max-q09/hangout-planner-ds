@@ -12,6 +12,7 @@ export function CityMap({
   routes = [],
   homes = [],
   spotNode,
+  stops = [],
   labels = true,
   className = "",
 }) {
@@ -61,7 +62,7 @@ export function CityMap({
         ))}
 
       {routes.map((r, i) => (
-        <g key={r.id} className="route" style={{ "--i": i }}>
+        <g key={r.id} className={`route ${r.leg ? "leg" : ""}`} style={{ "--i": i }}>
           <polyline points={line(r.path)} className="casing" pathLength="1" />
           <polyline points={line(r.path)} className="stroke" stroke={r.colour} pathLength="1" />
         </g>
@@ -78,6 +79,18 @@ export function CityMap({
           <circle cx={spot.x} cy={spot.y} r="1.3" className="core" />
         </g>
       )}
+
+      {stops.map((s, i) => {
+        const n = pt(s.nodeId);
+        return n ? (
+          <g key={s.id} className="stop-pin" style={{ "--n": routes.length + i }}>
+            <circle cx={n.x} cy={n.y} r="3" />
+            <text x={n.x} y={n.y}>
+              {s.n}
+            </text>
+          </g>
+        ) : null;
+      })}
 
       {pick &&
         map.nodes

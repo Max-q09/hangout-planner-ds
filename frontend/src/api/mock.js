@@ -8,10 +8,10 @@ import { encodeSlots } from "./w2-client.js";
 const KEY = "hangout.mock.db.v1";
 const LATENCY = 250;
 const FRIENDS = [
-  { username: "diya", home: 59, slots: [22, 40], activities: ["cafe", "park"], budget: 600 },
-  { username: "aditya", home: 87, slots: [24, 42], activities: ["food", "gaming"], budget: 550 },
-  { username: "sana", home: 104, slots: [20, 38], activities: ["cafe", "food", "shopping"], budget: 650 },
-  { username: "neha", home: 117, slots: [26, 44], activities: ["movie"], budget: 400 },
+  { username: "diya", home: 59, slots: [22, 40], length: 6, activities: ["cafe", "park"], budget: 600 },
+  { username: "aditya", home: 87, slots: [24, 42], length: 8, activities: ["food", "gaming"], budget: 550 },
+  { username: "sana", home: 104, slots: [20, 38], length: 6, activities: ["cafe", "food", "shopping"], budget: 650 },
+  { username: "neha", home: 117, slots: [26, 44], length: 4, activities: ["movie"], budget: 400 },
 ];
 
 const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -64,37 +64,56 @@ function shortest(from, to) {
   return { minutes: dist[to], costRs: cost, path };
 }
 
-function common(responses) {
-  let mask = (1n << 48n) - 1n;
-  for (const r of Object.values(responses)) mask &= BigInt(r.slots);
-  const out = [];
-  let start = null;
-  for (let i = 0; i <= 48; i++) {
-    const on = i < 48 && (mask >> BigInt(i)) & 1n;
-    if (on && start === null) start = i;
-    if (!on && start !== null) {
-      if (i - start >= 4) out.push([start, i]);
-      start = null;
-    }
-  }
-  let fallback = null;
-  if (!out.length) {
-    let best = 0;
-    for (let i = 0; i < 48; i++) {
-      const c = Object.values(responses).filter((r) => (BigInt(r.slots) >> BigInt(i)) & 1n).length;
-      if (c > best) {
-        best = c;
-        fallback = { startSlot: i, endSlot: i + 1, availableCount: c };
+// Mirrors the server: the first day everyone can make with a shared run as long as the
+// shortest length anyone asked for. Otherwise the half-hour most people are free.
+function common(responses, dates) {
+  const all = Object.values(responses);
+  const asked = all.map((r) => r.durationSlots).filter(Boolean);
+  const duration = asked.length ? Math.min(...asked) : null;
+  const runsFor = (rs) => {
+    let mask = (1n << 48n) - 1n;
+    for (const r of rs) mask &= BigInt(r.slots);
+    const out = [];
+    let start = null;
+    for (let i = 0; i <= 48; i++) {
+      const on = i < 48 && (mask >> BigInt(i)) & 1n;
+      if (on && start === null) start = i;
+      if (!on && start !== null) {
+        if (i - start >= (duration ?? 4)) out.push([start, i]);
+        start = null;
       }
     }
+    return out;
+  };
+  const daysOf = (r) => r.days ?? dates;
+  for (const day of dates) {
+    const here = all.filter((r) => daysOf(r).includes(day));
+    if (here.length < all.length) continue;
+    const out = runsFor(here);
+    if (out.length) return { date: day, common: out, fallback: null, duration };
   }
-  return { common: out, fallback };
+  let top = null;
+  for (const day of dates) {
+    const here = all.filter((r) => daysOf(r).includes(day));
+    for (let i = 0; i < 48; i++) {
+      const c = here.filter((r) => (BigInt(r.slots) >> BigInt(i)) & 1n).length;
+      if (c > 0 && (!top || c > top.c)) top = { c, day, i };
+    }
+  }
+  return {
+    date: top?.day ?? dates[0],
+    common: [],
+    fallback: top ? { startSlot: top.i, endSlot: top.i + 1, availableCount: top.c } : null,
+    duration,
+  };
 }
+// The part of a shared run the plan uses.
+const planned = (poll) => poll.commonSlots.map(([a, b]) => [a, poll.duration ? Math.min(b, a + poll.duration) : b]);
 
 function rank(poll) {
   const rs = Object.entries(poll.responses);
   if (!poll.commonSlots.length) return { recommendations: [], diagnostics: { reason: "no_common_window" } };
-  const [ws, we] = poll.commonSlots[0];
+  const [ws, we] = planned(poll)[0];
   const minBudget = Math.min(...rs.map(([, r]) => r.budgetMax));
   const tags = new Set(rs.flatMap(([, r]) => r.activities));
   const scored = city.spots
@@ -122,7 +141,7 @@ function rank(poll) {
 function itinerary(poll) {
   const recs = rank(poll).recommendations;
   if (!recs.length) return null;
-  const [ws, we] = poll.commonSlots[0];
+  const [ws, we] = planned(poll)[0];
   const stops = [];
   let t = ws;
   for (const r of recs) {
@@ -175,6 +194,8 @@ export function mockApi(token = "") {
       if (Date.now() - p.startedAt < (i + 1) * 2000) return;
       p.responses[u.id] = {
         slots: encodeSlots(range(...f.slots)),
+        days: p.dates ?? [p.date],
+        durationSlots: f.length,
         activities: f.activities,
         budgetMax: f.budget,
         homeNodeId: f.home,
@@ -189,6 +210,8 @@ export function mockApi(token = "") {
       groupId: p.groupId,
       createdBy: p.createdBy,
       date: p.date,
+      dates: p.dates ?? [p.date],
+      durationSlots: p.duration ?? null,
       status: p.status,
       answeredIds: Object.keys(p.responses).sort(),
       pendingIds: p.status === "open" ? g.memberIds.filter((m) => !p.responses[m]).sort() : [],
@@ -297,7 +320,8 @@ export function mockApi(token = "") {
       save(db);
       return out;
     },
-    start(gid, date) {
+    start(gid, days) {
+      const dates = [...new Set(Array.isArray(days) ? days : [days])].sort();
       const { db, user } = me();
       const g = memberGroup(db, gid, user.id);
       if (db.polls.some((p) => p.groupId === g.id && p.status === "open"))
@@ -306,7 +330,8 @@ export function mockApi(token = "") {
         id: `p${db.polls.length + 1}`,
         groupId: g.id,
         createdBy: user.id,
-        date,
+        date: dates[0],
+        dates,
         status: "open",
         responses: {},
         commonSlots: [],
@@ -328,7 +353,9 @@ export function mockApi(token = "") {
       const { db, user } = me();
       const p = access(db, pid, user.id);
       if (p.status !== "open") throw fail(409, "poll_closed", "Poll has closed");
-      p.responses[user.id] = { ...answer, homeNodeId: answer.homeNodeId ?? user.homeNodeId };
+      const days = answer.days ?? p.dates;
+      if (days.some((d) => !p.dates.includes(d))) throw fail(422, "invalid_input", "Choose days from the ones the poll offers");
+      p.responses[user.id] = { ...answer, days, homeNodeId: answer.homeNodeId ?? user.homeNodeId };
       const out = pollView(db, p, user.id);
       save(db);
       return out;
@@ -341,7 +368,9 @@ export function mockApi(token = "") {
       autoAnswer(db, p);
       const g = db.groups.find((x) => x.id === p.groupId);
       if (g.memberIds.some((m) => !p.responses[m])) throw fail(409, "missing_responses", "Waiting for every member");
-      const { common: c, fallback } = common(p.responses);
+      const { date, common: c, fallback, duration } = common(p.responses, p.dates);
+      p.date = date;
+      p.duration = duration;
       p.commonSlots = c;
       p.fallback = fallback;
       p.status = "closed";

@@ -66,7 +66,7 @@ export function plannerApi(base = "http://127.0.0.1:8000", token = "") {
       return () => { clearTimeout(timer); ctrl.abort(); };
     },
     polls: g => call("/groups/" + id(g) + "/polls"),
-    start: (g,date) => call("/groups/" + id(g) + "/polls","POST",{date}),
+    start: (g,days) => call("/groups/" + id(g) + "/polls","POST",Array.isArray(days) ? {dates: days} : {date: days}),
     status: p => call("/polls/" + id(p)),
     respond: (p,answer) => call("/polls/" + id(p) + "/responses","POST",answer),
     close: p => call("/polls/" + id(p) + "/close","POST"),
