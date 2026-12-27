@@ -1,4 +1,4 @@
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
 import { useRoutes } from "../lib/useRoutes.js";
 import { lineColour } from "../lib/format.js";
 import { CityMap } from "./CityMap.jsx";
@@ -22,7 +22,7 @@ export function ItineraryMap({ stops, ids }) {
         const legs = [];
         for (let i = 1; i < nodes.length; i++) {
           const r = route(nodes[i - 1], nodes[i]);
-          if (r) legs.push({ id: `${stops[i - 1].spotId}-${stops[i].spotId}`, path: r.path, colour: "#17202b", leg: true });
+          if (r) legs.push({ id: `${stops[i - 1].spotId}-${stops[i].spotId}`, path: r.path, colour: "var(--ink)", leg: true });
         }
         return (
           <div className="map-frame">

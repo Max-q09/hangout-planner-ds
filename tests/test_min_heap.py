@@ -7,7 +7,7 @@ import random
 import pytest
 
 from planner.errors import EmptyHeapError, InvalidInputError
-from planner.structures.min_heap import MinHeap, TopK
+from structures.min_heap import MinHeap, TopK
 
 
 def test_H1_push_1000_random_pop_sorted() -> None:

@@ -18,7 +18,7 @@ from planner.itinerary import (
 )
 from planner.recommend import itinerary_candidates, recommend_for_city
 from planner.routing import TreeCache
-from planner.structures.linked_list import DoublyLinkedList
+from structures.linked_list import DoublyLinkedList
 
 
 # --- Part A: DoublyLinkedList (L1-L4) ---

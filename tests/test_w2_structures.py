@@ -1,11 +1,11 @@
-import ast
 import random
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from w2.structures import ChatHistory, HashMap, HashSet, Slots, availability
+from structures import HashMap, HashSet, Slots
+from w2.availability import availability
+from w2.chat_history import ChatHistory
 
 
 class Collides(int):
@@ -99,8 +99,7 @@ def test_61_messages():
     assert h.page() == ([], None)
     for i in range(61):
         h.append(SimpleNamespace(id=i))
-    assert h.head.prev is None and h.tail.next is None
-    assert h.tail.prev.next is h.tail
+    h.list._check()
     page, cursor = h.page()
     assert cursor == 31
     earlier, cursor = h.page(cursor)
@@ -111,17 +110,3 @@ def test_61_messages():
     assert h.page(0) == ([], None)
     with pytest.raises(KeyError):
         h.page(999)
-
-
-def test_no_native_backing_containers():
-    tree = ast.parse(Path("w2/structures.py").read_text(encoding="utf8"))
-    for n in ast.walk(tree):
-        assert not isinstance(n, (ast.Set, ast.SetComp, ast.DictComp))
-        if isinstance(n, ast.Dict):
-            assert [field.value for field in n.keys] == [
-                "startSlot",
-                "endSlot",
-                "availableCount",
-            ]
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name):
-            assert n.func.id not in ("dict", "set", "deque", "defaultdict")

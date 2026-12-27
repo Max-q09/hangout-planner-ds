@@ -25,7 +25,7 @@ echo.
 echo Bengaluru Hangout Planner    W2    %W3_ENGINE%
 echo 1  Run the four-person demo in temporary storage
 echo 2  Start the local API with persistent storage
-echo 3  Seed a new database with 12 users and print private tokens
+echo 3  Seed a new database with 12 users and print their password
 echo 4  Run W2 tests
 echo 5  Select a planning mode
 echo 6  Exit
@@ -38,14 +38,14 @@ if errorlevel 2 goto serve
 "%PY%" -m w2.demo
 goto menu
 :tests
-"%PY%" -m pytest -q tests/test_w2_api.py tests/test_w2_structures.py
+"%PY%" -m pytest -q tests/test_w2_api.py tests/test_w2_chat.py tests/test_w2_structures.py
 goto menu
 :seed
 "%PY%" -m w2.seed
 goto menu
 :serve
 echo Open http://127.0.0.1:8000/docs in a browser. Press Ctrl+C to stop.
-"%PY%" -m uvicorn w2.api:app --host 127.0.0.1 --port 8000 --workers 1
+"%PY%" -m uvicorn w2.api:app --host 127.0.0.1 --port 8000 --workers 1 --timeout-graceful-shutdown 2
 goto menu
 :toggle
 echo 1 W2 stub    2 Default W3    3 Alternate W3

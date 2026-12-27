@@ -1,8 +1,12 @@
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
+import { useChats } from "../lib/store.js";
+import { save } from "../lib/media.js";
+import { invite } from "../lib/calendar.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
-import { hours, lineColour, longDate, rupees, span, TAG_LABEL } from "../lib/format.js";
+import { hours, lineColour, longDate, names, rupees, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
+import { Rsvp } from "../components/HangoutCard.jsx";
 import { Empty, Gate } from "../components/States.jsx";
 import { Icon } from "../components/Icon.jsx";
 
@@ -30,7 +34,7 @@ export default function Results({ pid }) {
   const recs = plan.data?.results.recommendations ?? [];
   return (
     <Screen
-      back={gid ? `/g/${gid}` : "/groups"}
+      back={gid ? `/g/${gid}` : "/chats"}
       title="The plan"
       sub={plan.data?.group.name}
       dock={
@@ -53,8 +57,13 @@ export default function Results({ pid }) {
   );
 }
 
-function Body({ poll, results, ids, nameOf, pid }) {
-  const { session } = useApp();
+function Body({ poll, group, results, ids, nameOf, pid }) {
+  const { session, store, spotsById } = useApp();
+  const live = useChats(store).polls.get(pid) ?? poll;
+  const calendar = () => {
+    const file = new Blob([invite(live, group.name, spotsById)], { type: "text/calendar" });
+    save(URL.createObjectURL(file), "hangout.ics");
+  };
   const me = session.user.id;
   const { commonSlots, fallback, recommendations: recs, diagnostics } = results;
   const label = (id) => (id === me ? "You" : nameOf(id));
@@ -84,6 +93,19 @@ function Body({ poll, results, ids, nameOf, pid }) {
           </>
         )}
       </section>
+
+      {live.skippedIds.length > 0 && (
+        <p className="note">Planned without {names(live.skippedIds.map(label).map((n) => (n === "You" ? "you" : n)))}, who hadn't answered.</p>
+      )}
+
+      {live.plan && (
+        <section className="going">
+          <Rsvp poll={live} me={me} chat={group} />
+          <button className="btn ghost small" onClick={calendar}>
+            <Icon name="calendar" size={18} /> Add to calendar
+          </button>
+        </section>
+      )}
 
       {diagnostics?.stub && <p className="note">These are fixed sample spots. The real planner isn't connected.</p>}
 

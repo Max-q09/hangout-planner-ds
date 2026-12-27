@@ -1,11 +1,30 @@
-"""Adjacency-list graph with pluggable AdjStore (02_graph_and_city.md Part A)."""
+"""Data structure 3: weighted graph stored as adjacency lists.
+
+Each node keeps a list of arcs (neighbour, minutes, rupees, travel mode). The nodes
+sit in our HashMap. The lists sit in either a plain array or our HashMap.
+
+    operation     time
+    add_node      O(1)
+    add_edge      O(deg(u)), because it rejects duplicates
+    neighbours    O(deg(u))
+    space         O(N + E)
+
+Used for: the city (150 nodes, 301 edges). planner/routing.py runs Dijkstra on it.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Protocol
 
-from planner.config import MODE_TO_INT, MODES, NODE_KINDS
-from planner.errors import InvalidInputError, UnknownNodeError
+from .errors import InvalidInputError, UnknownNodeError
+from .hash_map import HashMap
+
+# How an edge is travelled. Arcs store the position in this list.
+MODES: tuple[str, ...] = ("walk", "bus", "metro")
+MODE_TO_INT = HashMap()
+for _i, _mode in enumerate(MODES):
+    MODE_TO_INT.put(_mode, _i)
+NODE_KINDS: tuple[str, ...] = ("junction", "home", "spot")
 
 
 class Arc:
@@ -53,7 +72,7 @@ class ArrayStore:
 
 
 class HashMapStore:
-    """Adapter over W2's HashMap (get/put/remove/contains) for adjacency lists."""
+    """Adapter over our HashMap (get/put/remove/contains) for adjacency lists."""
 
     def __init__(self, hashmap: Any) -> None:
         self._hm = hashmap
@@ -76,7 +95,7 @@ class Graph:
 
     def __init__(self, store: AdjStore | None = None) -> None:
         self._store: AdjStore = store if store is not None else ArrayStore()
-        self._nodes: dict[int, tuple[float, float, str]] = {}
+        self._nodes = HashMap()
         self._edge_count: int = 0
 
     def add_node(self, node_id: int, x: float, y: float, kind: str) -> None:
@@ -87,7 +106,7 @@ class Graph:
             raise InvalidInputError(f"invalid kind: {kind!r}")
         if node_id in self._nodes:
             raise InvalidInputError(f"duplicate node_id: {node_id}")
-        self._nodes[node_id] = (float(x), float(y), kind)
+        self._nodes.put(node_id, (float(x), float(y), kind))
         self._store.put(node_id, [])
 
     def add_edge(

@@ -31,7 +31,7 @@ from planner.config import (
 )
 from planner.errors import GenerationError
 from planner.routing import dijkstra
-from planner.structures.graph import Graph
+from structures.graph import Graph
 
 _NAME_WORDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "cafe": (

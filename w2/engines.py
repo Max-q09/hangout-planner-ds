@@ -8,8 +8,10 @@ from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
 
+from structures import HashMap, HashSet
+
+from .availability import plan_windows
 from .errors import ConflictError, InvalidInputError, W3Required
-from .structures import HashMap, HashSet, plan_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 HAS_PLANNER = (ROOT / "planner/service.py").is_file()
@@ -40,7 +42,7 @@ class Engine:
         elif mode == "planner":
             from planner.city.loader import load_city
             from planner.service import Planner, serialise_map
-            from planner.structures.graph import HashMapStore
+            from structures.graph import HashMapStore
 
             city = load_city(ROOT / "data/city.json", store=HashMapStore(HashMap()))
             self.planner = Planner(city, w2=repo, backing_map=HashMap())

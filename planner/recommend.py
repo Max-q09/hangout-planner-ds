@@ -8,7 +8,7 @@ from planner.city.model import City, SpotRec
 from planner.config import INF, SLOTS_PER_DAY, ScoreWeights, TAG_TO_BIT
 from planner.errors import InvalidInputError, UnknownNodeError
 from planner.routing import ShortestPathTree, TreeCache
-from planner.structures.min_heap import TopK
+from structures.min_heap import TopK
 
 
 def _is_int(v: Any) -> bool:

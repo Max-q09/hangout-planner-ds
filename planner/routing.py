@@ -6,8 +6,8 @@ from typing import Iterable
 
 from planner.config import INF, MODES
 from planner.errors import NoPathError, UnknownNodeError
-from planner.structures.graph import Arc
-from planner.structures.min_heap import MinHeap
+from structures.graph import Arc
+from structures.min_heap import MinHeap
 
 
 class ShortestPathTree:

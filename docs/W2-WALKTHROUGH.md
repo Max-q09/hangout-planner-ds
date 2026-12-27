@@ -9,7 +9,7 @@
 1. In w2/api.py, POST /polls/{pid}/responses identifies the caller from the bearer token. It checks the poll and current group membership.
 2. In w2/models.py, Answer checks the 48-bit limit, whole-rupee budget and selected tags. The repository uses the sign-up home unless this answer supplies another valid home.
 3. In w2/repository.py, respond replaces the value at the person's ID. A second click updates one vote. It cannot increase the number of voters.
-4. The creator closes the poll after every current member has answered. In w2/structures.py, availability intersects their masks. free_runs extracts maximal runs at least four slots long.
+4. The creator closes the poll once everyone has answered, or plans without the people who haven't. In w2/availability.py, availability intersects their masks. free_runs extracts maximal runs at least four slots long.
 5. In w2/engines.py, prepare calls the selected W3 implementation. The default uses the W2Backend protocol, plus W2's HashMap for graph adjacency and itinerary records. The alternate uses its own graph and receives a W2 map for responses and itinerary records. When the planner package is absent, w2/stub.py supplies the fixed week-three recommendations independently.
 6. The transaction writes the new state once. A later read returns the edited list. The application does not rebuild it just because the user refreshed.
 
@@ -26,7 +26,7 @@
 | Find partial attendance | Count members in each half hour, choosing the earliest maximum | O(48n) with 48 counters |
 | Save the project | Serialize all users, groups, messages, votes and itineraries | O(total saved data) plus sorting member IDs |
 
-Python's hash function supplies a hash value. The buckets, chaining, lookup, removal and rehashing are implemented in W2. Mapping exposes the read interface that W3 expects. HashSet uses the same table with a marker value. JSON response objects and serialization use ordinary Python records. No dict, set or deque backs the W2 core structures. The separate W3 implementations retain their original use of Python collections for some metadata and intermediate calculations. The W2 checks do not certify a blanket ban across the teammates' code.
+Python's hash function supplies a hash value. The buckets, chaining, lookup, removal and rehashing are implemented in structures/hash_map.py. Mapping exposes the read interface that W3 expects. HashSet uses the same table with a marker value. JSON response objects and serialization use ordinary Python records. No dict, set or deque backs the core structures. The separate W3 implementations retain their original use of Python collections for some metadata and intermediate calculations. The W2 checks do not certify a blanket ban across the teammates' code.
 
 ## Work the example by hand
 
@@ -43,8 +43,8 @@ A half-hour shared by everyone can still fall short of the two-hour requirement.
 
 ## Decisions to defend
 
-- **Member identity.** A username is easy to guess. Signup returns a random token so requests do not trust a self-declared sender. The prototype omits passwords as requested. The demo does not provide token recovery.
-- **Member changes.** Freezing a poll before everyone responds could drop a member's budget. Closing waits for current members. Open polls track joins and leaves. Closed participant records remain fixed. Only current members who participated can view the routes. The creator controls edits. If they leave, the earliest remaining participant by user ID takes over.
+- **Member identity.** A username is easy to guess, so signing in also needs the password. Signup and sign-in return a random token, and requests are identified by that token, never by a self-declared sender. Only a salted scrypt hash of the password and a SHA-256 hash of the token are saved. Ten wrong passwords in a row pause that account's sign-in for a minute. There is no email address, so a forgotten password cannot be reset.
+- **Member changes.** Freezing a poll before everyone responds could drop a member's budget. Closing waits for current members unless the creator chooses to plan without them, and the plan then names who was skipped. Open polls track joins and leaves. Closed participant records remain fixed. Only current members who participated can view the routes. The creator controls edits. If they leave, the earliest remaining participant by user ID takes over.
 - **Ranking.** The W3 weighted score considers the longest travel time and spread. It can choose a longer trip when other factors compensate. The lowest budget is a hard filter on each individual venue. Travel and total spending over multiple stops are separate concerns.
 - **Integration.** A map ID is meaningful only in its own file. W2 selects one whole W3 implementation per process. It never combines a route from one with the venues of the other.
 - **Durability.** A single lock serializes mutations, including simultaneous close requests. State is flushed to a temporary file in the destination directory before replacement. If validation, W3 editing or writing fails, the previous snapshot restores both teams' state. This design trades write speed for a simple local demo. Concurrent server processes and large public workloads would require a different storage design.

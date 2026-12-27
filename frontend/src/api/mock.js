@@ -1,11 +1,12 @@
 // In-browser stand-in for the W2 + W3 API. It returns the same shapes as the real
 // server (see docs/W2-API.md) so screens can be built and demoed without Python.
-// Three sample friends answer polls on their own a few seconds after one starts.
+// Three sample friends read messages and answer polls on their own a few seconds later.
+// Photos and files last until the page is reloaded.
 // The ranking here is a rough fixture, not W3's algorithm.
 import city from "./mock-city.json";
 import { encodeSlots } from "./w2-client.js";
 
-const KEY = "hangout.mock.db.v1";
+const KEY = "hangout.mock.db.v2";
 const LATENCY = 250;
 const FRIENDS = [
   { username: "diya", home: 59, slots: [22, 40], length: 6, activities: ["cafe", "park"], budget: 600 },
@@ -163,58 +164,163 @@ function retime(it) {
   it.warnings = t - 1 > it.window[1] ? ["The last stop runs past the end of the common window."] : [];
 }
 
+const files = new Map();
+const watchers = new Set();
+const blank = {
+  kind: "text", text: "", clientId: null, media: null, spotId: null, pollId: null, question: null, votes: {},
+  forwarded: false, editedAt: null, deleted: false, reactions: {}, replyTo: null, starredBy: [], hiddenFor: [],
+};
+const without = (list, x) => list.filter((y) => y !== x);
+
 export function mockApi(token = "") {
   const me = () => {
     const db = load();
     const user = db.users.find((u) => `mock-${u.id}` === token);
-    if (!user) throw fail(401, "unauthorized", "Supply your signup bearer token");
+    if (!user) throw fail(401, "unauthorized", "Sign in first");
     return { db, user };
   };
-  const groupView = (db, g) => ({
-    id: g.id,
-    name: g.name,
-    createdBy: g.createdBy,
-    memberIds: [...g.memberIds].sort(),
-    members: [...g.memberIds].sort().map((id) => ({ id, username: db.users.find((u) => u.id === id).username })),
-    openPollId: db.polls.find((p) => p.groupId === g.id && p.status === "open")?.id ?? null,
+  const byId = (db, id) => db.users.find((u) => u.id === id);
+  const personView = (u) => ({
+    id: u.id, username: u.username, about: u.about ?? "", photoId: u.photoId ?? null, online: true, lastSeen: null,
   });
+  const profile = (u) => ({
+    id: u.id, username: u.username, homeNodeId: u.homeNodeId, about: u.about ?? "", photoId: u.photoId ?? null,
+  });
+  const messageView = (db, g, m, uid) => {
+    const { starredBy, hiddenFor, ...rest } = m;
+    const to = m.replyTo && g.messages.find((x) => x.id === m.replyTo);
+    return {
+      ...rest,
+      senderName: byId(db, m.senderId).username,
+      starred: starredBy.includes(uid),
+      replyTo: to
+        ? { id: to.id, senderId: to.senderId, senderName: byId(db, to.senderId).username, text: to.text, kind: to.kind, deleted: to.deleted, spotId: to.spotId }
+        : null,
+    };
+  };
+  const visible = (g, uid) => g.messages.filter((m) => m.seq > (g.cleared?.[uid] ?? 0) && !m.hiddenFor.includes(uid));
+  const groupView = (db, g, uid) => {
+    const seen = visible(g, uid);
+    const last = seen.at(-1);
+    const peer = g.kind === "direct" ? byId(db, without(g.memberIds, uid)[0]) : null;
+    const prefs = g.prefs?.[uid] ?? {};
+    return {
+      id: g.id,
+      kind: g.kind,
+      name: peer?.username ?? g.name,
+      description: g.description ?? "",
+      photoId: peer ? (peer.photoId ?? null) : (g.photoId ?? null),
+      createdBy: g.createdBy,
+      adminIds: g.adminIds,
+      memberIds: g.memberIds,
+      members: g.memberIds.map((id) => personView(byId(db, id))),
+      openPollId: db.polls.find((p) => p.groupId === g.id && p.status === "open")?.id ?? null,
+      invite: g.invite ?? null,
+      receipts: Object.fromEntries(
+        g.memberIds.map((id) => [id, { read: g.read[id] ?? 0, delivered: g.messages.length, joined: g.joined?.[id] ?? 0 }]),
+      ),
+      lastMessage: last ? messageView(db, g, last, uid) : null,
+      unread: seen.filter((m) => m.seq > (g.read[uid] ?? 0) && m.senderId !== uid && m.kind !== "system").length,
+      muted: false, pinned: false, archived: false,
+      ...prefs,
+      ...(peer && { peerId: peer.id }),
+    };
+  };
   const memberGroup = (db, gid, uid) => {
     const g = db.groups.find((x) => x.id === gid);
     if (!g) throw fail(404, "group_not_found", "Group not found");
     if (!g.memberIds.includes(uid)) throw fail(403, "forbidden", "Only group members have access");
     return g;
   };
+  const find = (g, mid) => {
+    const m = g.messages.find((x) => x.id === mid);
+    if (!m) throw fail(404, "message_not_found", "Message not found");
+    return m;
+  };
+  const newGroup = (db, user, extra) => {
+    const g = {
+      id: `g${db.groups.length + 1}`, kind: "group", name: "", createdBy: user.id, adminIds: [user.id],
+      memberIds: [user.id], messages: [], read: {}, ...extra,
+    };
+    db.groups.push(g);
+    return g;
+  };
+  const post = (g, senderId, extra) => {
+    const seq = g.messages.length + 1;
+    const m = { ...structuredClone(blank), id: `${g.id}-m${seq}`, seq, groupId: g.id, senderId, sentAt: now(), ...extra };
+    g.messages.push(m);
+    g.read[senderId] = seq;
+    return m;
+  };
+
+  // The live connection. Every change saves, then tells the open page.
+  const tell = (event) => watchers.forEach((fn) => fn(event));
+  const tellChat = (db, g, uid) => tell({ type: "chat", chat: groupView(db, g, uid) });
+  const tellMessage = (db, g, m, uid) => {
+    tell({ type: "message", message: messageView(db, g, m, uid) });
+    tellChat(db, g, uid);
+  };
+  const tellPoll = (db, p, uid) => tell({ type: "hangout", poll: pollView(db, p, uid) });
+  // Change one group as the signed-in user, save it, and tell the page.
+  const change = (gid, fn) => {
+    const { db, user } = me();
+    const g = memberGroup(db, gid, user.id);
+    const out = fn(g, db, user);
+    save(db);
+    tellChat(db, g, user.id);
+    return out ?? groupView(db, g, user.id);
+  };
+  const changeMessage = (gid, mid, fn) => {
+    const { db, user } = me();
+    const g = memberGroup(db, gid, user.id);
+    const m = find(g, mid);
+    fn(m, user, g);
+    save(db);
+    tellMessage(db, g, m, user.id);
+    return messageView(db, g, m, user.id);
+  };
+  const adminOnly = (g, user) => {
+    if (!g.adminIds.includes(user.id)) throw fail(403, "forbidden", "Only group admins can do that");
+  };
+  const note = (g, uid, text) => post(g, uid, { kind: "system", text });
+
   // Sample friends answer two, four and six seconds after a poll starts.
   const autoAnswer = (db, p) => {
-    if (p.status !== "open") return;
+    if (p.status !== "open") return false;
     const g = db.groups.find((x) => x.id === p.groupId);
+    let changed = false;
     FRIENDS.forEach((f, i) => {
       const u = db.users.find((x) => x.username === f.username);
       if (!g.memberIds.includes(u.id) || p.responses[u.id]) return;
       if (Date.now() - p.startedAt < (i + 1) * 2000) return;
+      changed = true;
       p.responses[u.id] = {
         slots: encodeSlots(range(...f.slots)),
-        days: p.dates ?? [p.date],
+        days: p.dates,
         durationSlots: f.length,
         activities: f.activities,
         budgetMax: f.budget,
         homeNodeId: f.home,
       };
     });
+    return changed;
   };
   const pollView = (db, p, uid) => {
-    autoAnswer(db, p);
     const g = db.groups.find((x) => x.id === p.groupId);
     return {
       id: p.id,
       groupId: p.groupId,
+      groupName: groupView(db, g, uid).name,
       createdBy: p.createdBy,
       date: p.date,
-      dates: p.dates ?? [p.date],
+      dates: p.dates,
       durationSlots: p.duration ?? null,
       status: p.status,
       answeredIds: Object.keys(p.responses).sort(),
       pendingIds: p.status === "open" ? g.memberIds.filter((m) => !p.responses[m]).sort() : [],
+      skippedIds: p.skippedIds ?? [],
+      rsvps: p.rsvps ?? {},
+      plan: db.itineraries[p.id] ?? null,
       editorId: p.createdBy,
       myResponse: p.responses[uid] ?? null,
       commonSlots: p.commonSlots,
@@ -228,12 +334,28 @@ export function mockApi(token = "") {
     memberGroup(db, p.groupId, uid);
     return p;
   };
+  const changePoll = (pid, fn) => {
+    const { db, user } = me();
+    const p = access(db, pid, user.id);
+    const out = fn(p, db, user);
+    save(db);
+    tellPoll(db, p, user.id);
+    return out ?? pollView(db, p, user.id);
+  };
+  const myMessages = (keep) => {
+    const { db, user } = me();
+    return db.groups
+      .filter((g) => g.memberIds.includes(user.id))
+      .flatMap((g) => visible(g, user.id).filter((m) => !m.deleted && keep(m, user.id)).map((m) => messageView(db, g, m, user.id)))
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt))
+      .slice(0, 50);
+  };
 
   const handlers = {
     map: () => city,
     route: (a, b) => shortest(Number(a), Number(b)),
     spots: (tag) => (tag ? city.spots.filter((s) => s.tags.includes(tag)) : city.spots),
-    signup(username, homeNodeId) {
+    signup(username, _password, homeNodeId) {
       const db = load();
       if (!/^[A-Za-z0-9_]{1,32}$/.test(username || ""))
         throw fail(422, "invalid_input", "Use 1–32 letters, numbers or underscores");
@@ -243,82 +365,218 @@ export function mockApi(token = "") {
       const user = { id: `u${db.users.length + 1}`, username, homeNodeId };
       db.users.push(user);
       // Give a new account one ready-made group with the sample friends.
-      const g = { id: `g${db.groups.length + 1}`, name: "After class", createdBy: user.id, messages: [] };
-      g.memberIds = [user.id, ...db.users.filter((u) => ["diya", "aditya", "sana"].includes(u.username)).map((u) => u.id)];
-      [
-        ["diya", "Free this Saturday?"],
-        ["aditya", "Yes, after lunch."],
-        ["sana", "Someone start a poll"],
-      ].forEach(([name, text], i) =>
-        g.messages.push({
-          id: `${g.id}-m${i + 1}`,
-          groupId: g.id,
-          senderId: db.users.find((u) => u.username === name).id,
-          text,
-          sentAt: now(),
-        }),
-      );
-      db.groups.push(g);
+      const named = (name) => db.users.find((u) => u.username === name).id;
+      const g = newGroup(db, user, { name: "After class", memberIds: [user.id, ...["diya", "aditya", "sana"].map(named)] });
+      post(g, named("diya"), { text: "Free this Saturday?" });
+      post(g, named("aditya"), { text: "Yes, after lunch." });
+      post(g, named("sana"), { text: "Someone start a poll" });
       save(db);
-      return { ...user, token: `mock-${user.id}` };
+      return { ...profile(user), token: `mock-${user.id}` };
     },
-    me: () => me().user,
+    // Sample data only: any password works, and none is stored.
+    signIn(username) {
+      const user = load().users.find((u) => u.username.toLowerCase() === username.toLowerCase());
+      if (!user) throw fail(401, "wrong_login", "Wrong username or password");
+      return { ...profile(user), token: `mock-${user.id}` };
+    },
+    signOut() {},
+    me: () => profile(me().user),
+    editMe(changes) {
+      const { db, user } = me();
+      Object.assign(user, changes);
+      save(db);
+      tell({ type: "person", person: personView(user) });
+      return profile(user);
+    },
+    people(q) {
+      const { db, user } = me();
+      return db.users.filter((u) => u.id !== user.id && u.username.toLowerCase().includes(q.toLowerCase())).map(personView);
+    },
+    commonGroups(uid) {
+      const { db, user } = me();
+      return db.groups
+        .filter((g) => g.kind === "group" && g.memberIds.includes(user.id) && g.memberIds.includes(uid))
+        .map((g) => ({ id: g.id, name: g.name, photoId: g.photoId ?? null, memberIds: g.memberIds }));
+    },
+
     groups() {
       const { db, user } = me();
-      return db.groups.filter((g) => g.memberIds.includes(user.id)).map((g) => groupView(db, g));
+      return db.groups.filter((g) => g.memberIds.includes(user.id)).map((g) => groupView(db, g, user.id));
     },
     group(gid) {
       const { db, user } = me();
-      return groupView(db, memberGroup(db, gid, user.id));
+      return groupView(db, memberGroup(db, gid, user.id), user.id);
     },
     create(name) {
       const { db, user } = me();
-      const g = { id: `g${db.groups.length + 1}`, name, createdBy: user.id, memberIds: [user.id], messages: [] };
-      db.groups.push(g);
+      const g = newGroup(db, user, { name });
+      note(g, user.id, `${user.username} made this group`);
       save(db);
-      return groupView(db, g);
+      tellChat(db, g, user.id);
+      return groupView(db, g, user.id);
     },
-    add(gid, username) {
+    direct(uid) {
       const { db, user } = me();
-      const g = memberGroup(db, gid, user.id);
-      const other = db.users.find((u) => u.username.toLowerCase() === String(username).toLowerCase());
-      if (!other) throw fail(404, "unknown_username", "Unknown username");
-      if (g.memberIds.includes(other.id)) throw fail(409, "duplicate_member", "Already in the group");
-      g.memberIds.push(other.id);
+      const both = (g) => g.kind === "direct" && g.memberIds.includes(user.id) && g.memberIds.includes(uid);
+      const g = db.groups.find(both) ?? newGroup(db, user, { kind: "direct", adminIds: [], memberIds: [user.id, uid] });
       save(db);
-      return groupView(db, g);
+      tellChat(db, g, user.id);
+      return groupView(db, g, user.id);
     },
+    add: (gid, username) =>
+      change(gid, (g, db, user) => {
+        const other = db.users.find((u) => u.username.toLowerCase() === String(username).toLowerCase());
+        if (!other) throw fail(404, "unknown_username", "Unknown username");
+        if (g.memberIds.includes(other.id)) throw fail(409, "duplicate_member", "Already in the group");
+        g.memberIds.push(other.id);
+        tell({ type: "message", message: messageView(db, g, note(g, user.id, `${user.username} added ${other.username}`), user.id) });
+      }),
     leave(gid) {
       const { db, user } = me();
       const g = memberGroup(db, gid, user.id);
-      g.memberIds = g.memberIds.filter((m) => m !== user.id);
+      g.memberIds = without(g.memberIds, user.id);
       save(db);
+      tell({ type: "chatGone", groupId: gid });
     },
-    send(gid, text) {
+    editGroup: (gid, changes) =>
+      change(gid, (g, _db, user) => {
+        adminOnly(g, user);
+        Object.assign(g, changes);
+      }),
+    removeMember: (gid, uid) =>
+      change(gid, (g, _db, user) => {
+        adminOnly(g, user);
+        g.memberIds = without(g.memberIds, uid);
+        g.adminIds = without(g.adminIds, uid);
+      }),
+    setAdmin: (gid, uid, admin) =>
+      change(gid, (g, _db, user) => {
+        adminOnly(g, user);
+        const next = admin ? [...new Set([...g.adminIds, uid])] : without(g.adminIds, uid);
+        if (!next.length) throw fail(409, "last_admin", "A group needs at least one admin");
+        g.adminIds = next;
+      }),
+    invite: (gid, reset) =>
+      change(gid, (g) => {
+        if (!g.invite || reset) g.invite = Math.random().toString(36).slice(2, 14);
+        return { code: g.invite };
+      }),
+    invitation(code) {
+      const { db, user } = me();
+      const g = db.groups.find((x) => x.invite === code);
+      if (!g) throw fail(404, "invite_not_found", "That invite no longer works");
+      return { id: g.id, name: g.name, members: g.memberIds.length, joined: g.memberIds.includes(user.id) };
+    },
+    join(code) {
+      const { db, user } = me();
+      const g = db.groups.find((x) => x.invite === code);
+      if (!g) throw fail(404, "invite_not_found", "That invite no longer works");
+      if (!g.memberIds.includes(user.id)) {
+        g.memberIds.push(user.id);
+        note(g, user.id, `${user.username} joined with the invite link`);
+        save(db);
+      }
+      tellChat(db, g, user.id);
+      return groupView(db, g, user.id);
+    },
+    prefs: (gid, changes) =>
+      change(gid, (g, _db, user) => {
+        g.prefs = { ...g.prefs, [user.id]: { ...g.prefs?.[user.id], ...changes } };
+      }),
+    read: (gid) =>
+      change(gid, (g, _db, user) => {
+        g.read[user.id] = g.messages.length;
+      }),
+    clear(gid) {
+      const out = change(gid, (g, _db, user) => {
+        g.cleared = { ...g.cleared, [user.id]: g.messages.length };
+      });
+      tell({ type: "chatCleared", groupId: gid });
+      return out;
+    },
+    typing: () => undefined,
+
+    send(gid, body) {
       const { db, user } = me();
       const g = memberGroup(db, gid, user.id);
-      const m = { id: `${g.id}-m${g.messages.length + 1}`, groupId: g.id, senderId: user.id, text, sentAt: now() };
-      g.messages.push(m);
+      if (typeof body === "string") body = { text: body };
+      const { text = "", clientId = null, replyTo = null, spotId = null, question = null, mediaId, forwardOf } = body;
+      let extra = { text, clientId, replyTo, spotId, question };
+      if (spotId != null) extra.kind = "spot";
+      if (question) extra.kind = "poll";
+      if (mediaId) {
+        const blob = files.get(mediaId);
+        extra.kind = blob.type.startsWith("image/") ? "image" : body.seconds ? "audio" : "file";
+        extra.media = {
+          id: mediaId, type: blob.type, size: blob.size, name: body.fileName ?? null,
+          width: body.width ?? null, height: body.height ?? null, seconds: body.seconds ?? null,
+        };
+      }
+      if (forwardOf) {
+        const from = find(memberGroup(db, forwardOf.split("-m")[0], user.id), forwardOf);
+        extra = { clientId, kind: from.kind, text: from.text, media: from.media, spotId: from.spotId, forwarded: true };
+      }
+      const m = post(g, user.id, extra);
       save(db);
-      return m;
+      tellMessage(db, g, m, user.id);
+      return messageView(db, g, m, user.id);
     },
     messages(gid, before) {
       const { db, user } = me();
       const g = memberGroup(db, gid, user.id);
-      const end = before ? g.messages.findIndex((m) => m.id === before) : g.messages.length;
+      const all = visible(g, user.id);
+      const end = before ? all.findIndex((m) => m.id === before) : all.length;
       if (end < 0) throw fail(422, "invalid_input", "Unknown message cursor in this group");
       const start = Math.max(0, end - 30);
-      return { messages: g.messages.slice(start, end), nextBefore: start > 0 ? g.messages[start].id : null };
+      return {
+        messages: all.slice(start, end).map((m) => messageView(db, g, m, user.id)),
+        nextBefore: start > 0 ? all[start].id : null,
+      };
     },
+    editMessage: (gid, mid, text) => changeMessage(gid, mid, (m) => Object.assign(m, { text, editedAt: now() })),
+    deleteMessage(gid, mid, everyone) {
+      changeMessage(gid, mid, (m, user) => {
+        if (everyone) Object.assign(m, structuredClone(blank), { deleted: true });
+        else m.hiddenFor.push(user.id);
+      });
+      if (!everyone) tell({ type: "messageGone", groupId: gid, id: mid });
+    },
+    react: (gid, mid, emoji) =>
+      changeMessage(gid, mid, (m, user) => {
+        if (emoji) m.reactions[user.id] = emoji;
+        else delete m.reactions[user.id];
+      }),
+    star: (gid, mid, on) =>
+      changeMessage(gid, mid, (m, user) => {
+        m.starredBy = on ? [...without(m.starredBy, user.id), user.id] : without(m.starredBy, user.id);
+      }),
+    vote: (gid, mid, options) =>
+      changeMessage(gid, mid, (m, user) => {
+        if (options.length) m.votes[user.id] = options;
+        else delete m.votes[user.id];
+      }),
+    search: (q) => myMessages((m) => m.kind !== "system" && m.text.toLowerCase().includes(q.toLowerCase())),
+    starred: () => myMessages((m, uid) => m.starredBy.includes(uid)),
+    gallery: (gid) => myMessages((m) => m.groupId === gid && ["image", "file"].includes(m.kind)),
+    upload(blob) {
+      const id = Math.random().toString(16).slice(2);
+      files.set(id, blob);
+      return { id, type: blob.type, size: blob.size };
+    },
+    media(id) {
+      if (!files.has(id)) throw fail(404, "media_not_found", "File not found");
+      return files.get(id);
+    },
+
     polls(gid) {
       const { db, user } = me();
       memberGroup(db, gid, user.id);
-      const out = db.polls
-        .filter((p) => p.groupId === gid)
-        .reverse()
-        .map((p) => pollView(db, p, user.id));
-      save(db);
-      return out;
+      return db.polls.filter((p) => p.groupId === gid).reverse().map((p) => pollView(db, p, user.id));
+    },
+    hangouts() {
+      const { db, user } = me();
+      const mine = db.groups.filter((g) => g.memberIds.includes(user.id)).map((g) => g.id);
+      return db.polls.filter((p) => mine.includes(p.groupId)).map((p) => pollView(db, p, user.id));
     },
     start(gid, days) {
       const dates = [...new Set(Array.isArray(days) ? days : [days])].sort();
@@ -339,46 +597,47 @@ export function mockApi(token = "") {
         startedAt: Date.now(),
       };
       db.polls.push(p);
+      const m = post(g, user.id, { kind: "hangout", pollId: p.id });
       save(db);
+      tellPoll(db, p, user.id);
+      tellMessage(db, g, m, user.id);
       return pollView(db, p, user.id);
     },
     status(pid) {
       const { db, user } = me();
-      const p = access(db, pid, user.id);
-      const out = pollView(db, p, user.id);
-      save(db);
-      return out;
+      return pollView(db, access(db, pid, user.id), user.id);
     },
-    respond(pid, answer) {
-      const { db, user } = me();
-      const p = access(db, pid, user.id);
-      if (p.status !== "open") throw fail(409, "poll_closed", "Poll has closed");
-      const days = answer.days ?? p.dates;
-      if (days.some((d) => !p.dates.includes(d))) throw fail(422, "invalid_input", "Choose days from the ones the poll offers");
-      p.responses[user.id] = { ...answer, days, homeNodeId: answer.homeNodeId ?? user.homeNodeId };
-      const out = pollView(db, p, user.id);
-      save(db);
-      return out;
-    },
-    close(pid) {
-      const { db, user } = me();
-      const p = access(db, pid, user.id);
-      if (p.createdBy !== user.id) throw fail(403, "forbidden", "Only the poll creator can close it");
-      if (p.status !== "open") throw fail(409, "poll_closed", "Poll already closed");
-      autoAnswer(db, p);
-      const g = db.groups.find((x) => x.id === p.groupId);
-      if (g.memberIds.some((m) => !p.responses[m])) throw fail(409, "missing_responses", "Waiting for every member");
-      const { date, common: c, fallback, duration } = common(p.responses, p.dates);
-      p.date = date;
-      p.duration = duration;
-      p.commonSlots = c;
-      p.fallback = fallback;
-      p.status = "closed";
-      const it = c.length ? itinerary(p) : null;
-      if (it) db.itineraries[p.id] = it;
-      save(db);
-      return pollView(db, p, user.id);
-    },
+    respond: (pid, answer) =>
+      changePoll(pid, (p, _db, user) => {
+        if (p.status !== "open") throw fail(409, "poll_closed", "Poll has closed");
+        const days = answer.days ?? p.dates;
+        if (days.some((d) => !p.dates.includes(d))) throw fail(422, "invalid_input", "Choose days from the ones the poll offers");
+        p.responses[user.id] = { ...answer, days, homeNodeId: answer.homeNodeId ?? user.homeNodeId };
+      }),
+    close: (pid, withoutPending) =>
+      changePoll(pid, (p, db, user) => {
+        if (p.createdBy !== user.id) throw fail(403, "forbidden", "Only the poll creator can close it");
+        if (p.status !== "open") throw fail(409, "poll_closed", "Poll already closed");
+        const g = db.groups.find((x) => x.id === p.groupId);
+        const waiting = g.memberIds.filter((m) => !p.responses[m]);
+        if (waiting.length && !withoutPending) throw fail(409, "missing_responses", "Waiting for every member");
+        const { date, common: c, fallback, duration } = common(p.responses, p.dates);
+        Object.assign(p, { date, duration, commonSlots: c, fallback, status: "closed", skippedIds: waiting });
+        const it = c.length ? itinerary(p) : null;
+        if (it) db.itineraries[p.id] = it;
+        const m = post(g, user.id, { kind: "plan", pollId: p.id });
+        tellPoll(db, p, user.id);
+        tellMessage(db, g, m, user.id);
+      }),
+    cancel: (pid) =>
+      changePoll(pid, (p) => {
+        p.status = "cancelled";
+        p.responses = {};
+      }),
+    rsvp: (pid, status) =>
+      changePoll(pid, (p, _db, user) => {
+        p.rsvps = { ...p.rsvps, [user.id]: status };
+      }),
     results(pid) {
       const { db, user } = me();
       const p = access(db, pid, user.id);
@@ -411,6 +670,7 @@ export function mockApi(token = "") {
       retime(it);
       db.itineraries[pid] = it;
       save(db);
+      tellPoll(db, p, user.id);
       return it;
     },
   };
@@ -421,12 +681,41 @@ export function mockApi(token = "") {
       new Promise((resolve, reject) =>
         setTimeout(() => {
           try {
-            resolve(structuredClone(fn(...args)));
+            const out = fn(...args);
+            resolve(out instanceof Blob ? out : structuredClone(out));
           } catch (e) {
             reject(e);
           }
         }, LATENCY),
       );
   }
+  // Plays the server's part of the live connection, and the friends reading and answering.
+  api.connect = (onEvent, onStatus = () => {}) => {
+    const hear = (event) => setTimeout(() => onEvent(structuredClone(event)));
+    watchers.add(hear);
+    setTimeout(() => {
+      onStatus("live");
+      onEvent({ type: "ready" });
+    }, LATENCY);
+    const friends = setInterval(() => {
+      const { db, user } = me();
+      const names = FRIENDS.map((f) => f.username);
+      const read = db.groups.filter((g) => {
+        if (!g.memberIds.includes(user.id)) return false;
+        const behind = g.memberIds.filter((id) => names.includes(byId(db, id).username) && (g.read[id] ?? 0) < g.messages.length);
+        behind.forEach((id) => (g.read[id] = g.messages.length));
+        return behind.length;
+      });
+      const answered = db.polls.filter((p) => autoAnswer(db, p));
+      if (!read.length && !answered.length) return;
+      save(db);
+      read.forEach((g) => tellChat(db, g, user.id));
+      answered.forEach((p) => tellPoll(db, p, user.id));
+    }, 1000);
+    return () => {
+      watchers.delete(hear);
+      clearInterval(friends);
+    };
+  };
   return api;
 }

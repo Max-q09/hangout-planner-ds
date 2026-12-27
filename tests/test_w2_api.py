@@ -58,13 +58,13 @@ def test_users_groups(api):
     home = next(n["id"] for n in data["nodes"] if n["kind"] == "home")
     nonhome = next(n["id"] for n in data["nodes"] if n["kind"] != "home")
     assert (
-        c.post("/users", json={"username": "bob", "homeNodeId": nonhome}).status_code
+        c.post("/users", json={"username": "bob", "homeNodeId": nonhome, "password": "longenough"}).status_code
         == 422
     )
-    u = c.post("/users", json={"username": "Bob", "homeNodeId": home}).json()
+    u = c.post("/users", json={"username": "Bob", "homeNodeId": home, "password": "longenough"}).json()
     assert u["token"] not in c.app.state.repo.path.read_text(encoding="utf8")
     assert (
-        c.post("/users", json={"username": "BOB", "homeNodeId": home}).status_code
+        c.post("/users", json={"username": "BOB", "homeNodeId": home, "password": "longenough"}).status_code
         == 409
     )
     assert len(c.get("/groups").json()) == 1
@@ -206,6 +206,7 @@ def test_disk_error(api, monkeypatch):
     complete(c, h)
     live = c.app.state.repo.engine.mode != "stub"
     previous = c.get(PLAN).json()
+    chat = c.get(CHAT).json()
     path = c.app.state.repo.path
     data = path.read_bytes()
 
@@ -224,7 +225,7 @@ def test_disk_error(api, monkeypatch):
             )
         assert c.post(CHAT, json={"text": "unsaved"}).status_code == 503
     assert c.get(PLAN).json() == previous
-    assert len(c.get(CHAT).json()["messages"]) == 3
+    assert c.get(CHAT).json() == chat
     assert path.read_bytes() == data and len(list(path.parent.iterdir())) == 1
 
 
@@ -337,7 +338,7 @@ def test_seed_and_multiple_windows(api):
     db = c.app.state.repo
     assert len(db.users) == 12 and len(db.groups) == 3
     assert all(
-        len(group.memberIds) == 4 and group.chat.head for group in db.groups.values()
+        len(group.memberIds) == 4 and len(group.chat) for group in db.groups.values()
     )
     mask = (15 << 24) | (31 << 43) | (7 << 9)
     response = complete(c, h, [{"slots": mask}] * 4)
@@ -408,7 +409,7 @@ def test_stale_server_does_not_overwrite_a_newer_snapshot(tmp_path):
         assert c.get(CHAT, headers=headers).json() == original
     assert path.read_bytes() == saved
     assert (
-        Repository(path, "stub").groups["g1"].chat.tail.message.text
+        Repository(path, "stub").groups["g1"].chat.list.tail.prev.value.text
         == "Written elsewhere"
     )
 

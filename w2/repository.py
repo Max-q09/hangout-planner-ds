@@ -7,20 +7,24 @@ import os
 import secrets
 from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 from threading import RLock
 
+from structures import HashMap, HashSet
+
+from .availability import plan_windows, schedule
 from .engines import ROOT, Engine, selected_mode
 from .errors import ApiError, ConflictError, InvalidInputError, NotFoundError
-from .models import Answer, Group, Message, Poll, User
-from .storage import SnapshotFile
-from .structures import HashMap, HashSet, plan_windows, schedule
+from .media import MediaFolder
+from .messaging import Forbidden, Messaging, message_from, message_row
+from .models import Answer, Group, Poll, User
+from .realtime import Hub
+from .storage import SnapshotFile, StateMoved
 
-
-class Forbidden(ApiError):
-    code, http_status = "forbidden", 403
+# Per-member chat state, saved as [userId, value] pairs or plain lists of users.
+POSITIONS = ("joined", "read", "delivered", "cleared")
+PEOPLE = ("admins", "muted", "pinned", "archived")
 
 
 def identity(token):
@@ -31,11 +35,13 @@ def default_path(mode):
     return Path(os.getenv("W2_STATE", ROOT / "w2" / "local" / f"{mode}.json"))
 
 
-class Repository:
-    def __init__(self, path, mode=None):
+class Repository(Messaging):
+    def __init__(self, path, mode=None, storage=None, files=None):
         mode = mode or selected_mode()
         self.path = Path(path)
-        self.storage = SnapshotFile(self.path)
+        self.storage = storage or SnapshotFile(self.path)
+        self.files = files or MediaFolder(self.path)
+        self.hub = Hub()
         self.lock = RLock()
         self.engine = Engine(mode, self)
         self._writing = False
@@ -47,7 +53,15 @@ class Repository:
 
     def _reset(self):
         self.users, self.names, self.tokens = HashMap(), HashMap(), HashMap()
+        # User ID to password hash. Kept off User, which is sent to other people.
+        self.passwords = HashMap()
         self.groups, self.polls = HashMap(), HashMap()
+        self.media, self.seen = HashMap(), HashMap()
+        # Indexes rebuilt from the groups: user to their groups, pair to direct chat,
+        # invite code to group.
+        self.memberships, self.directs, self.invites = HashMap(), HashMap(), HashMap()
+        # Events to push and files to delete once the current change is saved.
+        self.outbox, self.trash = [], []
 
     def _encode(self):
         # Hash chains reorder on restore. Sort keys so rollback cannot turn into
@@ -58,6 +72,7 @@ class Repository:
             "cityId": self.engine.city_id,
             "users": [asdict(self.users[k]) for k in sorted(self.users)],
             "sessions": sorted(self.tokens.items()),
+            "passwords": sorted(self.passwords.items()),
             "groups": [
                 {
                     "id": g.id,
@@ -65,7 +80,13 @@ class Repository:
                     "createdBy": g.createdBy,
                     "memberIds": sorted(g.memberIds),
                     "pollIds": g.pollIds,
-                    "messages": [asdict(m) for m in g.chat],
+                    "kind": g.kind,
+                    "description": g.description,
+                    "photoId": g.photoId,
+                    "invite": g.invite,
+                    **{k: sorted(getattr(g, k).items()) for k in POSITIONS},
+                    **{k: sorted(getattr(g, k)) for k in PEOPLE},
+                    "messages": [message_row(m) for m in g.chat],
                 }
                 for _, g in sorted(self.groups.items())
             ],
@@ -77,6 +98,8 @@ class Repository:
                     "date": p.date,
                     "dates": p.dates,
                     "status": p.status,
+                    "skipped": p.skipped,
+                    "rsvps": sorted(p.rsvps.items()),
                     "responses": [
                         (uid, a.model_dump()) for uid, a in sorted(p.responses.items())
                     ],
@@ -84,6 +107,8 @@ class Repository:
                 for _, p in sorted(self.polls.items())
             ],
             "itineraries": self.engine.dump(),
+            "media": [self.media[k] for k in sorted(self.media)],
+            "seen": sorted(self.seen.items()),
         }
         return json.dumps(
             state,
@@ -113,16 +138,18 @@ class Repository:
             if uid not in self.users:
                 raise ValueError("Unknown session owner")
             self.tokens.put(key, uid)
+        # Accounts from before passwords have none.
+        for uid, saved in state.get("passwords", ()):
+            self.passwords.put(uid, saved)
         for row in state["groups"]:
             group = Group(
-                row["id"],
-                row["name"],
-                row["createdBy"],
-                HashSet(row["memberIds"]),
-                pollIds=row["pollIds"],
+                row["id"], row["name"], row["createdBy"], pollIds=row["pollIds"]
             )
+            for uid in row["memberIds"]:
+                self.enter(group, uid)
             for msg in row["messages"]:
-                group.chat.append(Message(**msg))
+                group.chat.append(message_from(msg))
+            self._restore_chat(group, row)
             self.groups.put(group.id, group)
         for row in state["polls"]:
             poll = Poll(
@@ -130,12 +157,38 @@ class Repository:
             )
             # Older saves hold one day per poll.
             poll.dates = row.get("dates") or [row["date"]]
+            poll.skipped = row.get("skipped", [])
+            for uid, status in row.get("rsvps", ()):
+                poll.rsvps.put(uid, status)
             for uid, answer in row["responses"]:
                 poll.responses.put(uid, Answer.model_validate(answer))
             if poll.status == "closed":
                 self.settle(poll)
             self.polls.put(poll.id, poll)
         self.engine.load(state["itineraries"])
+        for record in state.get("media", ()):
+            self.media.put(record["id"], record)
+        for uid, at in state.get("seen", ()):
+            self.seen.put(uid, at)
+
+    def _restore_chat(self, group, row):
+        for name in ("kind", "description", "photoId", "invite"):
+            setattr(group, name, row.get(name, getattr(group, name)))
+        for name in PEOPLE:
+            setattr(group, name, HashSet(row.get(name, ())))
+        for name in POSITIONS:
+            for uid, seq in row.get(name, ()):
+                getattr(group, name).put(uid, seq)
+        if "read" not in row:
+            # Saved before receipts existed. Count everything so far as read.
+            group.admins.add(group.createdBy)
+            for uid in group.memberIds:
+                group.read.put(uid, self.last_seq(group))
+                group.delivered.put(uid, self.last_seq(group))
+        if group.invite:
+            self.invites.put(group.invite, group.id)
+        if group.kind == "direct":
+            self.directs.put(":".join(sorted(group.memberIds)), group.id)
 
     def save_state(self):
         with self.lock:
@@ -156,6 +209,14 @@ class Repository:
                 yield
                 self._writing = False
                 self.save_state()
+                self.flush()
+            except StateMoved as moved:
+                # Carry on from what the other server saved, and have every phone reload.
+                self._restore(json.loads(moved.latest))
+                self._committed = moved.latest
+                for uid in self.hub.everyone():
+                    self.hub.push(uid, {"type": "ready"})
+                raise
             except Exception:
                 # Restore both W2 and W3, including earlier operations of a failed PATCH.
                 self._restore(json.loads(self._committed))
@@ -167,20 +228,28 @@ class Repository:
         if node not in self.engine.homes:
             raise InvalidInputError("Choose a node of kind home from the current /map")
 
-    def signup(self, username, home):
-        self.check_home(home)
-        name = username.casefold()
-        if name in self.names:
+    def check_username(self, username):
+        if username.casefold() in self.names:
             raise ConflictError("Username already taken", code="duplicate_username")
+
+    def signup(self, username, home, password_hash):
+        self.check_home(home)
+        self.check_username(username)
         user = User(f"u{len(self.users) + 1}", username, home)
-        token = secrets.token_urlsafe(32)
         self.users.put(user.id, user)
-        self.names.put(name, user.id)
-        self.tokens.put(identity(token), user.id)
-        return user, token
+        self.names.put(username.casefold(), user.id)
+        self.passwords.put(user.id, password_hash)
+        return user, self.sign_in(user.id)
+
+    def sign_in(self, uid):
+        token = secrets.token_urlsafe(32)
+        self.tokens.put(identity(token), uid)
+        return token
 
     def create_group(self, uid, name):
-        group = Group(f"g{len(self.groups) + 1}", name, uid, HashSet([uid]))
+        group = Group(f"g{len(self.groups) + 1}", name, uid)
+        self.enter(group, uid)
+        group.admins.add(uid)
         self.groups.put(group.id, group)
         return group
 
@@ -198,7 +267,12 @@ class Repository:
             raise NotFoundError("Unknown username", code="unknown_username")
         if uid in group.memberIds:
             raise ConflictError("Already in the group", code="duplicate_member")
-        group.memberIds.add(uid)
+        self.needs_group(group)
+        self.enter(group, uid)
+        seq = self.last_seq(group)
+        for table in (group.joined, group.read, group.delivered):
+            table.put(uid, seq)
+        return uid
 
     def active(self, group):
         if group.pollIds:
@@ -210,25 +284,19 @@ class Repository:
     def leave(self, group, uid):
         poll = self.active(group)
         group.memberIds.remove(uid)
+        self.memberships[uid].remove(group.id)
+        for table in (group.admins, group.muted, group.pinned, group.archived):
+            table.remove(uid)
         if group.memberIds and group.createdBy == uid:
             group.createdBy = min(group.memberIds, key=lambda x: int(x[1:]))
+        if group.memberIds and not len(group.admins):
+            group.admins.add(group.createdBy)
         if poll:
             poll.responses.remove(uid)
             if not group.memberIds:
                 poll.status = "cancelled"
             elif poll.createdBy == uid:
                 poll.createdBy = group.createdBy
-
-    def send(self, group, uid, text):
-        message = Message(
-            f"{group.id}-m{len(group.chat.index) + 1}",
-            group.id,
-            uid,
-            text,
-            datetime.now(UTC).isoformat(),
-        )
-        group.chat.append(message)
-        return message
 
     def settle(self, poll):
         """Fix the day, the shared runs and the planned length from the answers."""
@@ -243,6 +311,8 @@ class Repository:
         poll.dates = list(days)
         self.polls.put(poll.id, poll)
         group.pollIds.append(poll.id)
+        self.send(group, uid, "", kind="hangout", pollId=poll.id)
+        self.poll_changed(poll)
         return poll
 
     def get_poll(self, poll_id):
@@ -257,11 +327,15 @@ class Repository:
         if poll is None:
             raise NotFoundError("Poll not found", code="poll_not_found")
         self.member_group(poll.groupId, uid)
-        if poll.status == "closed" and uid not in poll.responses:
+        if not self.sees(poll, uid):
             raise Forbidden("This poll predates your membership")
         if closed and poll.status != "closed":
             raise ConflictError("Close the poll first", code="poll_not_closed")
         return poll
+
+    def sees(self, poll, uid):
+        """Someone who joined after a plan was made doesn't see that plan."""
+        return poll.status == "open" or uid in poll.responses or uid in poll.skipped
 
     def respond(self, poll, uid, answer):
         if poll.status != "open":
@@ -276,22 +350,61 @@ class Repository:
         elif any(day not in poll.dates for day in answer.days):
             raise InvalidInputError("Choose days from the ones the poll offers")
         poll.responses.put(uid, answer)
+        self.poll_changed(poll)
 
-    def close(self, poll, uid):
+    def close(self, poll, uid, without_pending=False):
         if uid != poll.createdBy:
             raise Forbidden("Only the poll creator can close it")
         if poll.status != "open":
             raise ConflictError("Poll already closed", code="poll_closed")
-        if any(
-            member not in poll.responses
-            for member in self.groups[poll.groupId].memberIds
-        ):
+        group = self.groups[poll.groupId]
+        missing = sorted(u for u in group.memberIds if u not in poll.responses)
+        if missing and not (without_pending and len(poll.responses)):
             raise ConflictError(
                 "Waiting for every member to answer", code="missing_responses"
             )
+        poll.skipped = missing
         self.settle(poll)
         poll.status = "closed"
         self.engine.prepare(poll)
+        self.send(group, uid, "", kind="plan", pollId=poll.id)
+        self.poll_changed(poll)
+
+    def cancel(self, poll, uid):
+        group = self.groups[poll.groupId]
+        if uid != poll.createdBy and uid not in group.admins:
+            raise Forbidden("Only the poll creator can cancel it")
+        if poll.status != "open":
+            raise ConflictError("Poll already closed", code="poll_closed")
+        poll.status = "cancelled"
+        # Everyone who saw the poll should see that it is off.
+        poll.skipped = sorted(u for u in group.memberIds if u not in poll.responses)
+        self.note(group, uid, f"{self.users[uid].username} cancelled the hangout poll")
+        self.poll_changed(poll)
+
+    def rsvp(self, poll, uid, status):
+        if self.stops(poll) is None:
+            raise ConflictError("There's no plan to reply to yet", code="no_plan")
+        poll.rsvps.put(uid, status)
+        self.poll_changed(poll)
+
+    def stops(self, poll):
+        """The itinerary, or None if this poll has not produced one."""
+        if poll.status != "closed":
+            return None
+        try:
+            return self.engine.itinerary(poll)
+        except ApiError:
+            return None
+
+    def hangouts(self, uid):
+        """Every hangout this person can see, newest first."""
+        return [
+            {**self.poll_view(p, uid), "groupName": self.group_view(g, uid)["name"]}
+            for g in self.groups_of(uid)
+            for p in (self.polls[k] for k in reversed(g.pollIds))
+            if self.sees(p, uid)
+        ]
 
     def editor(self, poll):
         # Keep the original poll record when the creator leaves after closing.
@@ -303,18 +416,6 @@ class Repository:
             key=lambda u: int(u[1:]),
             default=None,
         )
-
-    def group_view(self, g):
-        active = self.active(g)
-        members = sorted(g.memberIds)
-        return {
-            "id": g.id,
-            "name": g.name,
-            "createdBy": g.createdBy,
-            "memberIds": members,
-            "members": [{"id": u, "username": self.users[u].username} for u in members],
-            "openPollId": active.id if active else None,
-        }
 
     def poll_view(self, p, uid):
         waiting = (
@@ -338,4 +439,7 @@ class Repository:
             "commonSlots": p.common,
             "fallback": p.fallback,
             "timeZone": "Asia/Kolkata",
+            "skippedIds": p.skipped if p.status == "closed" else [],
+            "rsvps": dict(sorted(p.rsvps.items())),
+            "plan": self.stops(p),
         }

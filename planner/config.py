@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from structures.graph import MODE_TO_INT, MODES, NODE_KINDS  # noqa: F401
+
 # Global numeric sentinels and time grid
 INF: int = 10**9
 SLOT_MIN: int = 30
 SLOTS_PER_DAY: int = 48
 
-# Graph travel modes (index = internal int code)
-MODES: tuple[str, ...] = ("walk", "bus", "metro")
-MODE_TO_INT: dict[str, int] = {m: i for i, m in enumerate(MODES)}
-NODE_KINDS: tuple[str, ...] = ("junction", "home", "spot")
 
 # Spot tags (order defines 6-bit bitmask indices)
 TAGS: tuple[str, ...] = ("cafe", "movie", "park", "gaming", "food", "shopping")

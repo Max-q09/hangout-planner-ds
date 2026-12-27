@@ -40,14 +40,17 @@ export function plannerApi(base = "http://127.0.0.1:8000", token = "") {
     map: () => call("/map"),
     route: (a,b) => call("/routes?from=" + id(a) + "&to=" + id(b)),
     spots: tag => call("/spots" + (tag ? "?tag=" + id(tag) : "")),
-    signup: (username,homeNodeId) => call("/users","POST",{username,homeNodeId}),
+    signup: (username,password,homeNodeId) => call("/users","POST",{username,password,homeNodeId}),
+    signIn: (username,password) => call("/sessions","POST",{username,password}),
+    signOut: () => call("/sessions","DELETE"),
     me: () => call("/users/me"),
     groups: () => call("/groups"),
     group: g => call("/groups/" + id(g)),
     create: name => call("/groups","POST",{name}),
     add: (g,username) => call("/groups/" + id(g) + "/members","POST",{username}),
     leave: g => call("/groups/" + id(g) + "/members/me","DELETE"),
-    send: (g,text) => call("/groups/" + id(g) + "/messages","POST",{text}),
+    // message is a string, or the full body described in docs/W2-API.md.
+    send: (g,message) => call("/groups/" + id(g) + "/messages","POST",typeof message === "string" ? {text: message} : message),
     messages: (g,before) => call("/groups/" + id(g) + "/messages" + (before ? "?before=" + id(before) : "")),
     watchChat(g,onPage,onError = console.error) {
       const ctrl = new AbortController();
@@ -69,9 +72,98 @@ export function plannerApi(base = "http://127.0.0.1:8000", token = "") {
     start: (g,days) => call("/groups/" + id(g) + "/polls","POST",Array.isArray(days) ? {dates: days} : {date: days}),
     status: p => call("/polls/" + id(p)),
     respond: (p,answer) => call("/polls/" + id(p) + "/responses","POST",answer),
-    close: p => call("/polls/" + id(p) + "/close","POST"),
+    close: (p,withoutPending = false) => call("/polls/" + id(p) + "/close","POST",{withoutPending}),
+    cancel: p => call("/polls/" + id(p) + "/cancel","POST"),
+    rsvp: (p,status) => call("/polls/" + id(p) + "/rsvp","PUT",{status}),
+    hangouts: () => call("/hangouts"),
     results: p => call("/polls/" + id(p) + "/recommendations"),
     itinerary: p => call("/polls/" + id(p) + "/itinerary"),
     edit: (p,ops) => call("/polls/" + id(p) + "/itinerary","PATCH",{ops}),
+    people: q => call("/users?q=" + id(q)),
+    editMe: changes => call("/users/me","PATCH",changes),
+    commonGroups: u => call("/users/" + id(u) + "/common-groups"),
+    direct: userId => call("/chats/direct","POST",{userId}),
+    editGroup: (g,changes) => call("/groups/" + id(g),"PATCH",changes),
+    removeMember: (g,u) => call("/groups/" + id(g) + "/members/" + id(u),"DELETE"),
+    setAdmin: (g,u,admin) => call("/groups/" + id(g) + "/admins/" + id(u),"PUT",{admin}),
+    invite: (g,reset = false) => call("/groups/" + id(g) + "/invite" + (reset ? "?reset=true" : ""),"POST"),
+    invitation: code => call("/invites/" + id(code)),
+    join: code => call("/invites/" + id(code),"POST"),
+    prefs: (g,changes) => call("/groups/" + id(g) + "/prefs","PATCH",changes),
+    read: (g,messageId = null) => call("/groups/" + id(g) + "/read","POST",{messageId}),
+    clear: g => call("/groups/" + id(g) + "/clear","POST"),
+    typing: g => call("/groups/" + id(g) + "/typing","POST"),
+    editMessage: (g,m,text) => call("/groups/" + id(g) + "/messages/" + id(m),"PATCH",{text}),
+    deleteMessage: (g,m,everyone) => call("/groups/" + id(g) + "/messages/" + id(m) + (everyone ? "?everyone=true" : ""),"DELETE"),
+    react: (g,m,emoji) => call("/groups/" + id(g) + "/messages/" + id(m) + "/reaction","PUT",{emoji}),
+    star: (g,m,starred) => call("/groups/" + id(g) + "/messages/" + id(m) + "/star","PUT",{starred}),
+    vote: (g,m,options) => call("/groups/" + id(g) + "/messages/" + id(m) + "/vote","PUT",{options}),
+    search: q => call("/search?q=" + id(q)),
+    starred: () => call("/search?starred=true"),
+    gallery: g => call("/groups/" + id(g) + "/media"),
+    async upload(blob) {
+      const r = await fetch(base.replace(/\/$/, "") + "/media",{method:"POST",headers:{Authorization:"Bearer " + token},body:blob});
+      const payload = await r.json();
+      if (!r.ok) throw Object.assign(new Error(payload.error?.message || r.statusText),{status:r.status,code:payload.error?.code});
+      return payload;
+    },
+    async media(m) {
+      const r = await fetch(base.replace(/\/$/, "") + "/media/" + id(m),{headers:{Authorization:"Bearer " + token}});
+      if (!r.ok) throw Object.assign(new Error("File not found"),{status:r.status});
+      return r.blob();
+    },
+    // Live updates. Reconnects on its own until the returned function is called. After every
+    // (re)connection a "ready" event arrives: reload whatever is on screen at that point.
+    connect(onEvent,onStatus = () => {}) {
+      let stopped = false, ctrl, wake, delay = 1000;
+      const retry = () => { delay = 1000; wake?.(); };
+      async function run() {
+        while (!stopped) {
+          ctrl = new AbortController();
+          let quiet;
+          // The server speaks at least every 15 seconds, so 40 silent seconds is a dead link.
+          const beat = () => { clearTimeout(quiet); quiet = setTimeout(() => ctrl.abort(),40000); };
+          try {
+            onStatus("connecting");
+            beat();
+            const r = await fetch(base.replace(/\/$/, "") + "/events",{headers:{Authorization:"Bearer " + token},signal:ctrl.signal});
+            if (r.status === 401) { stopped = true; clearTimeout(quiet); return onStatus("signedout"); }
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const reader = r.body.getReader(), decoder = new TextDecoder();
+            let buffer = "";
+            for (;;) {
+              const {done,value} = await reader.read();
+              if (done) break;
+              beat();
+              buffer += decoder.decode(value,{stream:true});
+              const lines = buffer.split("\n");
+              buffer = lines.pop();
+              for (const line of lines) {
+                if (stopped || !line.startsWith("data: ")) continue;
+                const event = JSON.parse(line.slice(6));
+                if (event.type === "ready") { delay = 1000; onStatus("live"); }
+                onEvent(event);
+              }
+            }
+          } catch { /* fall through and try again */ }
+          clearTimeout(quiet);
+          if (stopped) return;
+          onStatus("offline");
+          await new Promise(resolve => { wake = resolve; setTimeout(resolve,delay); });
+          delay = Math.min(delay * 2,10000);
+        }
+      }
+      run();
+      const visible = () => { if (!document.hidden) retry(); };
+      globalThis.addEventListener?.("online",retry);
+      globalThis.document?.addEventListener("visibilitychange",visible);
+      return () => {
+        stopped = true;
+        ctrl?.abort();
+        wake?.();
+        globalThis.removeEventListener?.("online",retry);
+        globalThis.document?.removeEventListener("visibilitychange",visible);
+      };
+    },
   };
 }

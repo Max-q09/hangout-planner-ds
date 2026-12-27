@@ -7,7 +7,7 @@ from typing import Any
 
 from planner.config import TAG_TO_BIT
 from planner.errors import UnknownSpotError
-from planner.structures.graph import Arc, Graph
+from structures.graph import Arc, Graph
 
 
 @dataclass(frozen=True)

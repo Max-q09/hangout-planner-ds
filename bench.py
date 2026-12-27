@@ -14,7 +14,7 @@ from planner.config import TAGS
 from planner.recommend import recommend_for_city
 from planner.routing import TreeCache, dijkstra
 from planner.service import Planner, StubW2Backend
-from planner.structures.min_heap import TopK
+from structures.min_heap import TopK
 
 
 def _pct(samples_ms: list[float], p: float) -> float:

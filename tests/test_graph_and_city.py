@@ -7,7 +7,7 @@ import random
 import pytest
 
 from planner.errors import InvalidInputError, UnknownNodeError
-from planner.structures.graph import ArrayStore, Graph, HashMapStore
+from structures.graph import ArrayStore, Graph, HashMapStore
 
 
 class _StubHashMap:

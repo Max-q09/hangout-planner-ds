@@ -1,4 +1,4 @@
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
 import { go } from "../lib/router.js";
 import { lineColour, rupees } from "../lib/format.js";
 import { useLoad } from "../lib/useLoad.js";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
 import { decodeSlots, encodeSlots, slotTime } from "../api/index.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
@@ -43,7 +43,7 @@ export default function PollForm({ pid }) {
 }
 
 function Form({ poll, group }) {
-  const { api, notify } = useApp();
+  const { api, notify, session } = useApp();
   const mine = poll.myResponse;
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState("forward");
@@ -58,12 +58,13 @@ function Form({ poll, group }) {
   const [budget, setBudget] = useState(mine?.budgetMax ?? 500);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const creator = group.members.find((m) => m.id === poll.createdBy)?.username;
+  const creator =
+    poll.createdBy === session.user.id ? "You" : group.members.find((m) => m.id === poll.createdBy)?.username;
 
   const move = (to) => {
     setDir(to > step ? "forward" : "back");
     setStep(to);
-    scrollTo(0, 0);
+    document.querySelector(".pane .body")?.scrollTo(0, 0);
   };
   const canNext = step !== 3 || acts.size > 0;
   const many = poll.dates.length > 1;

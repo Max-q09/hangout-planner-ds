@@ -1,10 +1,21 @@
-"""Sentinel-backed doubly linked list (05_itinerary_linked_list.md Part A)."""
+"""Data structure 5: doubly linked list with a sentinel at each end.
+
+The sentinels mean inserting or removing never has to special-case an empty list.
+
+    operation                                  time
+    append, prepend, insert_*, remove          O(1), given the node
+    move_before                                O(1), relinks without copying
+    find                                       O(n)
+
+Used for: the messages of each chat (w2/chat_history.py pages backwards from any
+message) and the stops of an itinerary (drag to reorder is one move_before).
+"""
 
 from __future__ import annotations
 
 from typing import Any, Callable, Iterator
 
-from planner.errors import InvalidInputError
+from .errors import InvalidInputError
 
 
 class DNode:
@@ -118,9 +129,12 @@ class DoublyLinkedList:
         for n in self.iter_nodes():
             yield n.value
 
-    def iter_reverse(self) -> Iterator[Any]:
-        """Yield values in reverse order. Time: O(n)."""
-        cur = self.tail.prev
+    def iter_reverse(self, before: DNode | None = None) -> Iterator[Any]:
+        """Yield values backwards, from the end or from just before a live node.
+
+        Lazy, so reading one page of k values costs O(k) however long the list is.
+        """
+        cur = self.tail.prev if before is None else self._require_real(before).prev
         while cur is not None and cur is not self.head:
             yield cur.value
             cur = cur.prev

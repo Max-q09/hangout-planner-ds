@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
 
 // Routes between two map nodes never change for a city, so every screen shares one cache.
 const cache = new Map();

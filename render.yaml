@@ -1,0 +1,25 @@
+# Hosts the whole app as one web service: https://render.com/docs/blueprint-spec
+# How to use it, and how data is saved: docs/HOSTING.md
+services:
+  - type: web
+    name: hangout-planner
+    runtime: python
+    region: singapore # the closest to Bengaluru
+    plan: free
+    # A deploy restarts the app, which can interrupt people using it.
+    # So deploys start only when someone clicks Manual Deploy.
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements-w2.txt && cd frontend && npm ci --include=dev && npm run build
+    startCommand: uvicorn --factory w2.site:create_site --host 0.0.0.0 --port $PORT --workers 1 --timeout-graceful-shutdown 2
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.3
+      - key: NODE_VERSION
+        value: 24.14.0
+      # Render asks for these two when you create the Blueprint. Never write them here.
+      # Without them the app still runs, but every restart erases its data.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

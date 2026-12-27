@@ -13,7 +13,7 @@ from planner.config import DEFAULT_STOP_SLOTS, INF, MAX_STOPS, MIN_STOP_SLOTS, S
 from planner.errors import ConflictError, InvalidInputError, ItineraryInfeasible, UnknownNodeError
 from planner.recommend import choose_window
 from planner.routing import TreeCache
-from planner.structures.linked_list import DoublyLinkedList
+from structures.linked_list import DoublyLinkedList
 
 
 @dataclass

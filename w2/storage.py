@@ -7,6 +7,14 @@ from tempfile import NamedTemporaryFile
 from .errors import ConflictError
 
 
+class StateMoved(ConflictError):
+    """Another server saved first, as happens while a host swaps old for new."""
+
+    def __init__(self, latest):
+        super().__init__("The app just moved to a new server. Try again.", code="state_moved")
+        self.latest = latest
+
+
 class SnapshotFile:
     def __init__(self, path: Path):
         self.path = path

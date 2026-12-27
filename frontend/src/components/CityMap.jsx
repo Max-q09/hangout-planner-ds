@@ -64,7 +64,7 @@ export function CityMap({
       {routes.map((r, i) => (
         <g key={r.id} className={`route ${r.leg ? "leg" : ""}`} style={{ "--i": i }}>
           <polyline points={line(r.path)} className="casing" pathLength="1" />
-          <polyline points={line(r.path)} className="stroke" stroke={r.colour} pathLength="1" />
+          <polyline points={line(r.path)} className="stroke" style={{ stroke: r.colour }} pathLength="1" />
         </g>
       ))}
 

@@ -3,6 +3,7 @@
 import os
 from contextlib import asynccontextmanager
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Query, Response
 from fastapi.exceptions import RequestValidationError
@@ -11,14 +12,44 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 
+from .chat_api import add_chat_routes
 from .engines import selected_mode
 from .errors import ApiError, InvalidInputError
-from .models import AlternateEdit, Answer, Edit, Member, NewGroup, Send, Signup, Start
+from .models import (
+    AlternateEdit,
+    Answer,
+    CloseOptions,
+    Edit,
+    Login,
+    Member,
+    NewGroup,
+    Rsvp,
+    Send,
+    Signup,
+    Start,
+)
+from .passwords import Guesses, WrongLogin, hash_password, matches
 from .repository import Forbidden, Repository, default_path, identity
+from .storage import StateMoved
 
 
 class Unauthorized(ApiError):
     code, http_status = "unauthorized", 401
+
+
+def open_repository(path, mode):
+    """An explicit path always means a local file. Otherwise use Supabase if it is set up."""
+    from . import supabase
+
+    found = None if path else supabase.configured()
+    path = path or default_path(mode)
+    if not found:
+        return Repository(path, mode)
+    print("Saving to Supabase", flush=True)
+    link = supabase.Supabase(*found)
+    return Repository(
+        path, mode, supabase.SupabaseState(link), supabase.SupabaseMedia(Path(path), link)
+    )
 
 
 def create_app(path=None, mode=None):
@@ -26,23 +57,26 @@ def create_app(path=None, mode=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.repo = Repository(path or default_path(mode), mode)
+        app.state.repo = open_repository(path, mode)
         try:
             yield
         finally:
-            app.state.repo.save_state()
+            try:
+                app.state.repo.save_state()
+            except StateMoved:
+                pass  # The new server has taken over. Only last-seen times were unsaved.
 
     app = FastAPI(
         title="Bengaluru Hangout Planner",
         version="1.0.0",
         lifespan=lifespan,
-        description="Synthetic city. Sign up via POST /users, then paste token into Authorize.",
+        description="Synthetic city. Sign up via POST /users or sign in via POST /sessions, then paste token into Authorize.",
     )
     origins = os.getenv("W2_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[o.strip() for o in origins.split(",")],
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -96,7 +130,7 @@ def create_app(path=None, mode=None):
                 else None
             )
         if not uid:
-            raise Unauthorized("Supply your signup bearer token")
+            raise Unauthorized("Sign in first")
         return uid
 
     @app.get("/health", tags=["Setup"])
@@ -123,10 +157,41 @@ def create_app(path=None, mode=None):
     @app.post("/users", status_code=201, tags=["Setup"])
     def signup(body: Signup, response: Response):
         db = app.state.repo
+        with db.lock:
+            db.check_home(body.homeNodeId)
+            db.check_username(body.username)
+        # Hashing is slow on purpose, so nobody else should have to wait for it.
+        hashed = hash_password(body.password)
         with db.transaction():
-            user, token = db.signup(body.username, body.homeNodeId)
+            user, token = db.signup(body.username, body.homeNodeId, hashed)
             response.headers["Cache-Control"] = "no-store"
             return {**asdict(user), "token": token}
+
+    guesses = Guesses()
+
+    @app.post("/sessions", status_code=201, tags=["Setup"])
+    def sign_in(body: Login, response: Response):
+        db = app.state.repo
+        with db.lock:
+            uid = db.names.get(body.username.casefold())
+            saved = db.passwords.get(uid) if uid else None
+        if saved:
+            guesses.start(uid)
+        if not saved or not matches(body.password, saved):
+            raise WrongLogin("Wrong username or password")
+        guesses.right(uid)
+        with db.transaction():
+            response.headers["Cache-Control"] = "no-store"
+            return {**asdict(db.users[uid]), "token": db.sign_in(uid)}
+
+    @app.delete("/sessions", status_code=204, tags=["Setup"])
+    def sign_out(
+        uid: str = Depends(current),
+        credentials: HTTPAuthorizationCredentials = token_dependency,
+    ):
+        db = app.state.repo
+        with db.transaction():
+            db.tokens.remove(identity(credentials.credentials))
 
     @app.get("/users/me", tags=["Setup"])
     def me(uid: str = Depends(current)):
@@ -138,37 +203,36 @@ def create_app(path=None, mode=None):
     def groups(uid: str = Depends(current)):
         db = app.state.repo
         with db.lock:
-            return [
-                db.group_view(db.groups[k])
-                for k in sorted(db.groups)
-                if uid in db.groups[k].memberIds
-            ]
+            return [db.group_view(g, uid) for g in db.groups_of(uid)]
 
     @app.post("/groups", status_code=201, tags=["Groups"])
     def create_group(body: NewGroup, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
-            return db.group_view(db.create_group(uid, body.name))
+            g = db.create_group(uid, body.name)
+            db.note(g, uid, f"{db.users[uid].username} created the group")
+            return db.group_view(g, uid)
 
     @app.get("/groups/{gid}", tags=["Groups"])
     def group(gid: str, uid: str = Depends(current)):
         db = app.state.repo
         with db.lock:
-            return db.group_view(db.member_group(gid, uid))
+            return db.group_view(db.member_group(gid, uid), uid)
 
     @app.post("/groups/{gid}/members", tags=["Groups"])
     def add_member(gid: str, body: Member, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
             g = db.member_group(gid, uid)
-            db.add_member(g, body.username)
-            return db.group_view(g)
+            added = db.users[db.add_member(g, body.username)].username
+            db.welcome(g, uid, f"{db.users[uid].username} added {added}")
+            return db.group_view(g, uid)
 
     @app.delete("/groups/{gid}/members/me", status_code=204, tags=["Groups"])
     def leave(gid: str, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
-            db.leave(db.member_group(gid, uid), uid)
+            db.depart(db.member_group(gid, uid), uid, uid)
         return Response(status_code=204)
 
     @app.get("/groups/{gid}/messages", tags=["Chat"])
@@ -177,16 +241,16 @@ def create_app(path=None, mode=None):
         with db.lock:
             g = db.member_group(gid, uid)
             try:
-                rows, cursor = g.chat.page(before)
+                rows, cursor = db.history(g, uid, before)
             except KeyError as exc:
                 raise InvalidInputError("Unknown message cursor in this group") from exc
-            return {"messages": [asdict(m) for m in rows], "nextBefore": cursor}
+            return {"messages": rows, "nextBefore": cursor}
 
     @app.post("/groups/{gid}/messages", status_code=201, tags=["Chat"])
     def send(gid: str, body: Send, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
-            return asdict(db.send(db.member_group(gid, uid), uid, body.text))
+            return db.message_view(db.compose(db.member_group(gid, uid), uid, body), uid)
 
     @app.get("/groups/{gid}/polls", tags=["Polls"])
     def polls(gid: str, uid: str = Depends(current)):
@@ -196,7 +260,7 @@ def create_app(path=None, mode=None):
             return [
                 db.poll_view(p, uid)
                 for p in (db.polls[k] for k in reversed(g.pollIds))
-                if p.status == "open" or uid in p.responses
+                if db.sees(p, uid)
             ]
 
     @app.post("/groups/{gid}/polls", status_code=201, tags=["Polls"])
@@ -221,12 +285,34 @@ def create_app(path=None, mode=None):
             return db.poll_view(p, uid)
 
     @app.post("/polls/{pid}/close", tags=["Polls"])
-    def close(pid: str, uid: str = Depends(current)):
+    def close(pid: str, body: CloseOptions | None = None, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
             p = db.access(pid, uid)
-            db.close(p, uid)
+            db.close(p, uid, bool(body and body.withoutPending))
             return db.poll_view(p, uid)
+
+    @app.post("/polls/{pid}/cancel", tags=["Polls"])
+    def cancel(pid: str, uid: str = Depends(current)):
+        db = app.state.repo
+        with db.transaction():
+            p = db.access(pid, uid)
+            db.cancel(p, uid)
+            return db.poll_view(p, uid)
+
+    @app.put("/polls/{pid}/rsvp", tags=["Polls"])
+    def rsvp(pid: str, body: Rsvp, uid: str = Depends(current)):
+        db = app.state.repo
+        with db.transaction():
+            p = db.access(pid, uid, closed=True)
+            db.rsvp(p, uid, body.status)
+            return db.poll_view(p, uid)
+
+    @app.get("/hangouts", tags=["Polls"])
+    def hangouts(uid: str = Depends(current)):
+        db = app.state.repo
+        with db.lock:
+            return db.hangouts(uid)
 
     @app.get("/polls/{pid}/recommendations", tags=["Polls"])
     def results(pid: str, uid: str = Depends(current)):
@@ -257,8 +343,11 @@ def create_app(path=None, mode=None):
                 ops = body.ops if isinstance(body, Edit) else [body.canonical()]
             except ValidationError as exc:
                 raise InvalidInputError("Invalid itinerary operation") from exc
-            return db.engine.edit(p, [op.model_dump() for op in ops])
+            plan = db.engine.edit(p, [op.model_dump() for op in ops])
+            db.poll_changed(p)
+            return plan
 
+    add_chat_routes(app, current)
     return app
 
 

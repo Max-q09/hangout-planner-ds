@@ -10,7 +10,7 @@ import pytest
 from planner.config import INF
 from planner.errors import NoPathError, UnknownNodeError
 from planner.routing import TreeCache, dijkstra, shortest_path_with_cache
-from planner.structures.graph import Graph
+from structures.graph import Graph
 
 
 def _fixture_03_s9() -> Graph:

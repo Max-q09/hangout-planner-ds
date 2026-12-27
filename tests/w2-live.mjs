@@ -13,7 +13,13 @@ const map = await guest.map();
 const homes = map.nodes.filter(n=>n.kind==="home").sort((a,b)=>distance(a.id)-distance(b.id));
 function distance(i) { return Math.abs(Math.floor(i/15)-5)+Math.abs(i%15-7); }
 const users = [];
-for(let i=0;i<4;i++) users.push(await guest.signup("user"+i,homes[i].id));
+for(let i=0;i<4;i++) users.push(await guest.signup("user"+i,"password "+i,homes[i].id));
+await assert.rejects(guest.signup("USER0","password 9",homes[0].id),e=>e.status===409&&e.code==="duplicate_username");
+await assert.rejects(guest.signIn("user0","password 1"),e=>e.status===401&&e.code==="wrong_login");
+const phone = plannerApi(base,(await guest.signIn("user0","password 0")).token);
+assert.equal((await phone.me()).id,users[0].id);
+await phone.signOut();
+await assert.rejects(phone.me(),e=>e.code==="unauthorized");
 const api = users.map(u=>plannerApi(base,u.token));
 const host = api[0];
 const g = (await host.create("Bengaluru weekend")).id;
@@ -25,7 +31,7 @@ await host.send(g,"Ready?");
 await new Promise((resolve,reject)=>{
   const stop=api[1].watchChat(g,page=>{
     stop();
-    assert.equal(page.messages[0].text,"Ready?");
+    assert.equal(page.messages.at(-1).text,"Ready?");
     resolve();
   },reject);
 });

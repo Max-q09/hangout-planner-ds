@@ -1,6 +1,9 @@
 """Create 12 users, 3 groups and chat history only in a new state file."""
 
+import secrets
+
 from .engines import selected_mode
+from .passwords import hash_password
 from .repository import Repository, default_path
 
 TEAMS = (
@@ -22,7 +25,9 @@ TEAMS = (
 )
 
 
-def populate(db):
+def populate(db, password=None):
+    """One password for everybody. Without it, the sample users only have their tokens."""
+    hashed = hash_password(password) if password else ""
     homes = sorted(db.engine.homes)
     # Select central homes in each graph, so short trips leave time for multiple stops.
     homes.sort(key=lambda h: abs(h // 15 - 5) + abs(h % 15 - 7))
@@ -31,7 +36,7 @@ def populate(db):
         for title, names, lines in TEAMS:
             group_users = []
             for name in names:
-                user, key = db.signup(name, homes[len(people)])
+                user, key = db.signup(name, homes[len(people)], hashed)
                 people.append((user, key))
                 group_users.append(user)
             group = db.create_group(group_users[0].id, title)
@@ -49,8 +54,10 @@ def main():
         raise SystemExit(
             "Existing state left untouched. Choose a new W2_STATE to seed another demo."
         )
-    users = populate(Repository(path, mode))
-    print("Private demo tokens. Save these now. Do not commit or share them.")
+    password = secrets.token_urlsafe(9)
+    users = populate(Repository(path, mode), password)
+    print("Password for every sample user:", password)
+    print("Save it now. It is not shown again. The last column is a token for the API docs.")
     for user, token in users:
         print(user.username, user.id, user.homeNodeId, token)
 

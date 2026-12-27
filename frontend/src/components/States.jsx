@@ -1,4 +1,4 @@
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
 import { explain } from "../lib/errors.js";
 
 export function Loading({ label = "Loading" }) {
@@ -20,7 +20,7 @@ export function ErrorNote({ error, retry, compact }) {
   return (
     <div className={`state error ${compact ? "compact" : ""}`} role="alert">
       <p>{explain(error)}</p>
-      {error.status === 401 ? (
+      {error.code === "unauthorized" ? (
         <button className="btn ghost small" onClick={signOut}>
           Sign in again
         </button>

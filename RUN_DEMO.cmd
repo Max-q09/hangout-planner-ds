@@ -26,7 +26,7 @@ if not exist "frontend\node_modules" (
 
 rem Demo data lives in its own file. Delete w2\local\demo.json to start with nobody signed up.
 if not defined W2_STATE set "W2_STATE=w2\local\demo.json"
-start "Hangout API (close to stop)" ".venv\Scripts\python.exe" -m uvicorn w2.api:app --host 127.0.0.1 --port 8000 --workers 1
+start "Hangout API (close to stop)" ".venv\Scripts\python.exe" -m uvicorn w2.api:app --host 127.0.0.1 --port 8000 --workers 1 --timeout-graceful-shutdown 2
 
 pushd frontend
 call npm run demo

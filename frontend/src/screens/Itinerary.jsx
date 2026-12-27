@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
+import { useChats } from "../lib/store.js";
 import { useLoad } from "../lib/useLoad.js";
 import { rupees, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
@@ -23,11 +24,12 @@ export default function Itinerary({ pid }) {
 }
 
 function Plan({ pid, poll, nameOf, ids }) {
-  const { api, session, spotsById, notify } = useApp();
+  const { api, session, store, spotsById, notify } = useApp();
+  const live = useChats(store).polls.get(pid);
   const editor = poll.editorId === session.user.id;
   const [held, setHeld] = useState(false);
-  // Others see the editor's changes within a few seconds. Pause while this phone is editing.
-  const it = useLoad(() => api.itinerary(pid), [api, pid], { every: held ? 0 : 4000 });
+  // The server says when the editor changes the plan. Wait while this phone is dragging.
+  const it = useLoad(() => api.itinerary(pid), [api, pid, live?.plan], { enabled: !held });
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 

@@ -17,7 +17,7 @@ from planner.config import (
 )
 from planner.errors import PlannerError
 from planner.routing import dijkstra
-from planner.structures.graph import Graph
+from structures.graph import Graph
 
 
 def _is_int(v: Any) -> bool:

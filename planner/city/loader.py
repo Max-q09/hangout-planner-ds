@@ -10,7 +10,7 @@ from planner.city.model import City, NodeRec, SpotRec
 from planner.city.validate_city import validate_city_data
 from planner.config import DEFAULT_CITY_PATH
 from planner.errors import InvalidInputError
-from planner.structures.graph import AdjStore, Graph
+from structures.graph import AdjStore, Graph
 
 
 def build_city_from_dict(

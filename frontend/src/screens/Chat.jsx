@@ -1,407 +1,572 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useApp } from "../App.jsx";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useApp } from "../lib/app.js";
+import { useChats } from "../lib/store.js";
 import { go } from "../lib/router.js";
-import { useLoad } from "../lib/useLoad.js";
-import { clock, dayList, lineColour, shortDate } from "../lib/format.js";
-import { Screen } from "../components/Screen.jsx";
-import { Sheet } from "../components/Sheet.jsx";
-import { Empty, ErrorNote, Gate, Loading } from "../components/States.jsx";
+import { explain } from "../lib/errors.js";
+import { QUICK } from "../lib/emoji.js";
+import { save, useMedia } from "../lib/media.js";
+import { dayList, dayName, daysAgo, lastSeen, lineColour, names, progress, shortDate, slotStart, todayIso } from "../lib/format.js";
+import { Avatar, ChatAvatar } from "../components/Avatar.jsx";
+import { CityMap } from "../components/CityMap.jsx";
+import { Composer, EmojiGrid } from "../components/Composer.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { Message } from "../components/Message.jsx";
+import { ForwardSheet } from "../components/Pickers.jsx";
+import { MenuItem, Popover } from "../components/Popover.jsx";
+import { Sheet } from "../components/Sheet.jsx";
+import { StartHangout } from "../components/StartHangout.jsx";
+import { Empty, ErrorNote, Loading } from "../components/States.jsx";
 
-export default function Chat({ gid }) {
-  const { api, session } = useApp();
-  const group = useLoad(() => api.group(gid), [api, gid], { every: 5000 });
-  const polls = useLoad(() => api.polls(gid), [api, gid], { every: 4000 });
-  const [members, setMembers] = useState(false);
+export default function Chat({ gid, focus }) {
+  const { store, map } = useApp();
+  const state = useChats(store);
+  const chat = state.chats.get(gid);
+  const thread = state.threads.get(gid);
+  const [error, setError] = useState(null);
   const [starting, setStarting] = useState(false);
+  const [mode, setMode] = useState(null);
+  const threadRef = useRef();
 
-  const g = group.data;
-  const ids = g?.memberIds ?? [];
-  const nameOf = (id) => g?.members.find((m) => m.id === id)?.username ?? "Former member";
+  useEffect(() => {
+    setError(null);
+    store.open(gid).catch(setError);
+  }, [store, gid]);
+
+  if (!chat)
+    return (
+      <div className="screen chat">
+        <header className="bar">
+          <BackButton />
+        </header>
+        <main className="body">
+          {!state.loaded && !state.error ? (
+            <Loading label="Opening the chat" />
+          ) : state.error ? (
+            <ErrorNote error={state.error} retry={() => store.refresh()} />
+          ) : (
+            <Empty title="You're not in this chat">You may have left it, or been removed.</Empty>
+          )}
+        </main>
+      </div>
+    );
 
   return (
-    <Screen
-      className="chat"
-      back="/groups"
-      title={g?.name ?? "Group"}
-      sub={g ? `${g.members.length} ${g.members.length === 1 ? "member" : "members"}, tap for details` : " "}
-      onTitle={g ? () => setMembers(true) : undefined}
-      actions={
-        g && (
-          <button className="icon-btn" onClick={() => setMembers(true)} aria-label="Members">
-            <Icon name="people" />
-          </button>
-        )
-      }
-      dock={g && <Composer gid={gid} />}
-    >
-      <Gate load={group} label="Opening the group">
-        {() => (
-          <>
-            <PollBanner polls={polls} me={session.user.id} onStart={() => setStarting(true)} />
-            <Messages gid={gid} me={session.user.id} ids={ids} nameOf={nameOf} />
-          </>
+    <div className="screen chat">
+      <header className="bar">
+        <BackButton />
+        <button className="chat-title" onClick={() => go(`/g/${gid}/info`)}>
+          <ChatAvatar chat={chat} size={40} showOnline />
+          <span>
+            <strong>{chat.name}</strong>
+            <Subtitle chat={chat} typing={state.typing.get(gid)} status={state.status} />
+          </span>
+        </button>
+        <button className="btn ghost small plan-btn" onClick={() => setStarting(true)}>
+          <Icon name="route" size={18} /> Plan
+        </button>
+      </header>
+      <HangoutBanner chat={chat} polls={state.polls} onJump={(id) => threadRef.current?.(id)} />
+      <div className="chat-main">
+        <div className="wallpaper" aria-hidden="true">
+          {map.data && <CityMap map={map.data} labels={false} />}
+        </div>
+        {thread ? (
+          <Thread key={gid} chat={chat} thread={thread} focus={focus} setMode={setMode} jumpRef={threadRef} />
+        ) : error ? (
+          <div className="body">
+            <ErrorNote error={error} retry={() => store.open(gid).then(() => setError(null), setError)} />
+          </div>
+        ) : (
+          <div className="body">
+            <Loading label="Loading messages" />
+          </div>
         )}
-      </Gate>
-
-      {g && (
-        <>
-          <MembersSheet open={members} onClose={() => setMembers(false)} group={g} onChange={group.setData} />
-          <StartSheet open={starting} onClose={() => setStarting(false)} gid={gid} />
-        </>
-      )}
-    </Screen>
+      </div>
+      <Composer
+        key={gid}
+        chat={chat}
+        mode={mode}
+        clearMode={() => setMode(null)}
+        onSent={() => dispatchEvent(new Event("chat:bottom"))}
+        onHangout={() => setStarting(true)}
+      />
+      <StartHangout open={starting} onClose={() => setStarting(false)} gid={gid} />
+    </div>
   );
 }
 
-function PollBanner({ polls, me, onStart }) {
-  if (polls.data === undefined) return <div className="poll-banner placeholder" />;
-  const latest = polls.data[0];
-  if (!latest || latest.status === "cancelled")
+function BackButton() {
+  return (
+    <button className="icon-btn mobile-only" onClick={() => go("/chats")} aria-label="Back to chats">
+      <Icon name="back" />
+    </button>
+  );
+}
+
+function Subtitle({ chat, typing, status }) {
+  const { session } = useApp();
+  const who = [...(typing?.keys() ?? [])].map((u) => chat.members.find((m) => m.id === u)?.username).filter(Boolean);
+  if (who.length) return <small className="typing">{chat.kind === "direct" ? "typing…" : `${names(who)} ${who.length > 1 ? "are" : "is"} typing…`}</small>;
+  if (status !== "live") return <small>{status === "offline" ? "Reconnecting…" : "Connecting…"}</small>;
+  if (chat.kind === "direct") return <small>{lastSeen(chat.members.find((m) => m.id === chat.peerId))}</small>;
+  return <small>{chat.members.map((m) => (m.id === session.user.id ? "you" : m.username)).join(", ")}</small>;
+}
+
+// The hangout that needs attention stays in reach however long the chat gets.
+function HangoutBanner({ chat, polls, onJump }) {
+  const { session, spotsById } = useApp();
+  const poll = [...polls.values()]
+    .filter((p) => p.groupId === chat.id && (p.status === "open" || (p.plan && p.date >= todayIso())))
+    .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
+  if (!poll) return null;
+  if (poll.status === "open") {
+    const answered = poll.answeredIds.includes(session.user.id);
     return (
-      <div className="poll-banner">
-        <div>
-          <strong>Nothing planned yet</strong>
-          <span>Start a poll to find a time and a spot.</span>
-        </div>
-        <button className="btn primary small" onClick={onStart}>
-          Start hangout poll
-        </button>
-      </div>
-    );
-  if (latest.status === "open") {
-    const total = latest.answeredIds.length + latest.pendingIds.length;
-    const answered = latest.myResponse != null;
-    return (
-      <div className="poll-banner live">
-        <div>
-          <strong>Hangout poll for {dayList(latest.dates ?? [latest.date])}</strong>
-          <span>
-            {latest.answeredIds.length} of {total} answered
-          </span>
-        </div>
-        <button
-          className={`btn small ${answered ? "ghost" : "primary"}`}
-          onClick={() => go(answered ? `/p/${latest.id}` : `/p/${latest.id}/answer`)}
-        >
-          {answered ? "See who's answered" : "Answer poll"}
+      <div className="hangout-banner">
+        <Icon name="route" size={20} />
+        <span>
+          <strong>Hangout poll</strong>
+          <small>
+            {dayList(poll.dates)}, {poll.answeredIds.length} of {poll.answeredIds.length + poll.pendingIds.length} answered
+          </small>
+        </span>
+        <button className={`btn small ${answered ? "ghost" : "primary"}`} onClick={() => go(answered ? `/p/${poll.id}` : `/p/${poll.id}/answer`)}>
+          {answered ? "See answers" : "Answer"}
         </button>
       </div>
     );
   }
+  const first = poll.plan.stops[0];
   return (
-    <div className="poll-banner done">
-      <div>
-        <strong>Plan for {shortDate(latest.date)} is ready</strong>
-        <button className="link" onClick={onStart}>
-          Start a new poll
-        </button>
-      </div>
-      <button className="btn primary small" onClick={() => go(`/p/${latest.id}/results`)}>
+    <div className="hangout-banner">
+      <Icon name="calendar" size={20} />
+      <span>
+        <strong>{spotsById.get(first.spotId)?.name ?? "Hangout"}</strong>
+        <small>
+          {shortDate(poll.date)} at {slotStart(first.startSlot)}
+        </small>
+      </span>
+      <button className="btn small ghost" onClick={() => go(`/p/${poll.id}/results`)}>
         See plan
       </button>
     </div>
   );
 }
 
-function Messages({ gid, me, ids, nameOf }) {
-  const { api } = useApp();
-  const [list, setList] = useState(null);
-  const [older, setOlder] = useState(null);
-  const [error, setError] = useState(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const anchor = useRef(null);
+function Thread({ chat, thread, focus, setMode, jumpRef }) {
+  const { api, store, session, notify } = useApp();
+  const me = session.user.id;
+  const box = useRef();
   const stick = useRef(true);
+  const anchor = useRef(null);
+  const [atEnd, setAtEnd] = useState(true);
+  const [flash, setFlash] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [forward, setForward] = useState(null);
+  const [info, setInfo] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  // Where reading stopped when the chat was opened. The divider stays put after that.
+  const [readTo] = useState(() => (chat.unread ? (chat.receipts[me]?.read ?? 0) : Infinity));
 
-  // Poll the newest page every three seconds after each request finishes, merging by ID.
-  useEffect(() => {
-    let alive = true;
-    let timer;
-    let first = true;
-    async function tick() {
-      try {
-        const page = await api.messages(gid);
-        if (!alive) return;
-        setError(null);
-        if (first) setOlder(page.nextBefore);
-        first = false;
-        stick.current = innerHeight + scrollY >= document.documentElement.scrollHeight - 140;
-        setList((cur) => {
-          if (!cur) return page.messages;
-          const seen = new Set(cur.map((m) => m.id));
-          const fresh = page.messages.filter((m) => !seen.has(m.id));
-          return fresh.length ? [...cur, ...fresh] : cur;
-        });
-      } catch (e) {
-        if (alive) setError(e);
-        if ([401, 403, 404].includes(e.status)) return;
-      }
-      if (alive) timer = setTimeout(tick, 3000);
-    }
-    tick();
-    const sent = (e) => {
-      if (e.detail.groupId !== gid) return;
-      stick.current = true;
-      setList((cur) => (cur && !cur.some((m) => m.id === e.detail.id) ? [...cur, e.detail] : cur));
-    };
-    addEventListener("chat:sent", sent);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-      removeEventListener("chat:sent", sent);
-    };
-  }, [api, gid]);
+  const list = useMemo(() => [...thread.list, ...thread.pending], [thread.list, thread.pending]);
+  const newest = thread.list.at(-1);
+
+  const toEnd = useCallback((smooth) => {
+    stick.current = true;
+    box.current?.scrollTo({ top: box.current.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  }, []);
 
   useLayoutEffect(() => {
+    const el = box.current;
     if (anchor.current != null) {
-      scrollTo(0, document.documentElement.scrollHeight - anchor.current);
+      el.scrollTop = el.scrollHeight - anchor.current;
       anchor.current = null;
-    } else if (stick.current) {
-      scrollTo({ top: document.documentElement.scrollHeight, behavior: list?.length > 0 ? "smooth" : "auto" });
-    }
-  }, [list]);
+    } else if (stick.current) toEnd();
+  }, [list, toEnd]);
 
-  async function loadOlder() {
-    setLoadingOlder(true);
-    try {
-      const page = await api.messages(gid, older);
-      anchor.current = document.documentElement.scrollHeight - scrollY;
+  // Photos, a taller composer or the phone keyboard change the height. Stay at the end.
+  useEffect(() => {
+    const watch = new ResizeObserver(() => stick.current && toEnd());
+    watch.observe(box.current);
+    watch.observe(box.current.firstElementChild);
+    const down = () => toEnd();
+    addEventListener("chat:bottom", down);
+    return () => {
+      watch.disconnect();
+      removeEventListener("chat:bottom", down);
+    };
+  }, [toEnd]);
+
+  // On opening with unread messages, start at the divider instead of the end.
+  useLayoutEffect(() => {
+    const el = box.current.querySelector(".unread-line");
+    if (el && !focus) {
       stick.current = false;
-      setOlder(page.nextBefore);
-      setList((cur) => {
-        const seen = new Set(cur.map((m) => m.id));
-        return [...page.messages.filter((m) => !seen.has(m.id)), ...cur];
-      });
+      el.scrollIntoView({ block: "center" });
+      onScroll();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const unread = chat.unread;
+  useEffect(() => {
+    const read = () => {
+      if (unread && !document.hidden && atEnd) api.read(chat.id, newest?.id ?? null).catch(() => {});
+    };
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [api, chat.id, unread, atEnd, newest?.id]);
+
+  const older = useCallback(async () => {
+    const el = box.current;
+    if (!el) return;
+    anchor.current = el.scrollHeight - el.scrollTop;
+    stick.current = false;
+    try {
+      if (!(await store.loadOlder(chat.id))) anchor.current = null;
     } catch (e) {
-      setError(e);
-    } finally {
-      setLoadingOlder(false);
+      anchor.current = null;
+      notify(explain(e));
+    }
+  }, [store, chat.id, notify]);
+
+  function onScroll() {
+    const el = box.current;
+    const end = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+    stick.current = end;
+    setAtEnd(end);
+    if (el.scrollTop < 160 && thread.older && !thread.busy && anchor.current == null) older();
+  }
+
+  const jump = useCallback(
+    async (id) => {
+      stick.current = false;
+      try {
+        if (!(await store.reach(chat.id, id))) return notify("That message isn't here any more.");
+      } catch (e) {
+        return notify(explain(e));
+      }
+      requestAnimationFrame(() => {
+        anchor.current = null;
+        stick.current = false;
+        document.getElementById(id)?.scrollIntoView({ block: "center" });
+        setFlash(id);
+        setTimeout(() => setFlash(null), 1600);
+      });
+    },
+    [store, chat.id, notify],
+  );
+  jumpRef.current = jump;
+  useEffect(() => {
+    if (focus) jump(focus);
+  }, [focus, jump]);
+
+  const run = useCallback(
+    async (fn) => {
+      try {
+        const m = await fn();
+        if (m?.id) store.upsert(m);
+      } catch (e) {
+        notify(explain(e));
+      }
+    },
+    [store, notify],
+  );
+  const actions = useMemo(
+    () => ({
+      menu: (message, at) => setMenu({ message, at }),
+      reply: (message) => setMode({ type: "reply", message }),
+      jump,
+      photo: setPhoto,
+      info: setInfo,
+      retry: (m) => store.retry(m.groupId, m.clientId),
+      discard: (m) => store.discard(m.groupId, m.clientId),
+    }),
+    [jump, setMode, store],
+  );
+
+  const plans = new Set(list.filter((m) => m.kind === "plan").map((m) => m.pollId));
+
+  async function forwardTo(message, chats) {
+    setForward(null);
+    try {
+      for (const id of chats) await api.send(id, { forwardOf: message.id });
+      notify(chats.length > 1 ? `Forwarded to ${chats.length} chats` : "Forwarded");
+      if (chats.length === 1) go(`/g/${chats[0]}`);
+    } catch (e) {
+      notify(explain(e));
     }
   }
 
-  if (!list) return error ? <ErrorNote error={error} /> : <Loading label="Loading messages" />;
   return (
-    <div className="messages">
-      {older && (
-        <button className="btn ghost small older" onClick={loadOlder} disabled={loadingOlder}>
-          {loadingOlder ? "Loading…" : "Load older messages"}
+    <>
+      <div className="thread" ref={box} onScroll={onScroll} role="log" aria-label="Messages">
+        <div>
+          {thread.older && (
+            <button className="btn ghost small older" onClick={older} disabled={thread.busy}>
+              {thread.busy ? "Loading…" : "Load older messages"}
+            </button>
+          )}
+          {list.length === 0 && (
+            <div className="thread-empty">
+              <h2>{chat.kind === "direct" ? `Say hello to ${chat.name}` : "No messages yet"}</h2>
+              <p>Send a message, or tap Plan to find a time and a place that suit everyone.</p>
+            </div>
+          )}
+          <ol className="messages">
+            {list.map((m, i) => {
+              const prev = list[i - 1];
+              const newDay = !prev || daysAgo(prev.sentAt) !== daysAgo(m.sentAt);
+              const firstNew = m.seq > readTo && !(prev?.seq > readTo);
+              const head =
+                newDay || firstNew || prev.senderId !== m.senderId || prev.kind === "system" || new Date(m.sentAt) - new Date(prev.sentAt) > 6e5;
+              return [
+                newDay && (
+                  <li key={`d${m.id}`} className="notice day">
+                    <span>{dayName(m.sentAt)}</span>
+                  </li>
+                ),
+                firstNew && (
+                  <li key="unread" className="unread-line">
+                    <span>New messages</span>
+                  </li>
+                ),
+                <Message
+                  key={m.clientId ?? m.id}
+                  m={m}
+                  chat={chat}
+                  me={me}
+                  head={head}
+                  flash={flash === m.id}
+                  later={m.kind === "hangout" && plans.has(m.pollId)}
+                  actions={actions}
+                />,
+              ];
+            })}
+          </ol>
+        </div>
+      </div>
+      {!atEnd && (
+        <button className="to-end" onClick={() => toEnd(true)} aria-label={unread ? `${unread} new messages. Go to the latest` : "Go to the latest message"}>
+          {unread > 0 && <b className="count">{unread}</b>}
+          <Icon name="down" />
         </button>
       )}
-      {list.length === 0 && (
-        <Empty title="No messages yet">Say hello, or start a poll to plan something.</Empty>
-      )}
-      <ol>
-        {list.map((m, i) => {
-          const mine = m.senderId === me;
-          const head = i === 0 || list[i - 1].senderId !== m.senderId;
-          return (
-            <li key={m.id} className={`msg ${mine ? "mine" : ""} ${head ? "head" : ""}`}>
-              {!mine && <i className="rail" style={{ background: lineColour(m.senderId, ids) }} />}
-              <div className="bubble">
-                {!mine && head && (
-                  <b className="who" style={{ color: lineColour(m.senderId, ids) }}>
-                    {nameOf(m.senderId)}
-                  </b>
-                )}
-                <p>{m.text}</p>
-                <time dateTime={m.sentAt}>{clock(m.sentAt)}</time>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {error && <ErrorNote error={error} compact />}
+
+      <MessageMenu
+        menu={menu}
+        chat={chat}
+        me={me}
+        onClose={() => setMenu(null)}
+        run={run}
+        onReply={actions.reply}
+        onEdit={(message) => setMode({ type: "edit", message })}
+        onForward={setForward}
+        onInfo={setInfo}
+        onDelete={setRemoving}
+      />
+      <ForwardSheet message={forward} onClose={() => setForward(null)} onForward={forwardTo} />
+      <InfoSheet message={info && (thread.list.find((m) => m.id === info.id) ?? null)} chat={chat} me={me} onClose={() => setInfo(null)} run={run} />
+      <DeleteSheet message={removing} chat={chat} me={me} onClose={() => setRemoving(null)} run={run} />
+      {photo && <PhotoViewer m={photo} onClose={() => setPhoto(null)} />}
+    </>
+  );
+}
+
+function MessageMenu({ menu, chat, me, onClose, run, onReply, onEdit, onForward, onInfo, onDelete }) {
+  const { api, notify } = useApp();
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [menu]);
+  const m = menu?.message;
+  const act = (fn) => () => {
+    onClose();
+    fn(m);
+  };
+  const react = (emoji) => {
+    onClose();
+    run(() => api.react(chat.id, m.id, m.reactions[me] === emoji ? null : emoji));
+  };
+  const mine = m?.senderId === me;
+  const card = m && ["hangout", "plan"].includes(m.kind);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(m.text);
+    } catch {
+      // Phones on the laptop's address have no clipboard API, so use the older way.
+      const el = Object.assign(document.createElement("textarea"), { value: m.text });
+      document.body.append(el);
+      el.select();
+      document.execCommand("copy");
+      el.remove();
+    }
+    notify("Copied");
+  }
+  return (
+    <Popover at={menu && (more ? { ...menu.at } : menu.at)} onClose={onClose} label="Message options">
+      {m &&
+        (more ? (
+          <EmojiGrid onPick={react} />
+        ) : (
+          <>
+            <div className="quick-react">
+              {QUICK.map((e) => (
+                <button key={e} className={m.reactions[me] === e ? "on" : ""} aria-label={`React with ${e}`} onClick={() => react(e)}>
+                  {e}
+                </button>
+              ))}
+              <button aria-label="More emoji" onClick={() => setMore(true)}>
+                <Icon name="plus" size={20} />
+              </button>
+            </div>
+            <MenuItem icon="reply" onClick={act(onReply)}>
+              Reply
+            </MenuItem>
+            {m.text && (
+              <MenuItem icon="copy" onClick={act(copy)}>
+                Copy text
+              </MenuItem>
+            )}
+            {!card && m.kind !== "poll" && (
+              <MenuItem icon="forward" onClick={act(onForward)}>
+                Forward
+              </MenuItem>
+            )}
+            {mine && !m.forwarded && ["text", "image", "file"].includes(m.kind) && (
+              <MenuItem icon="edit" onClick={act(onEdit)}>
+                Edit
+              </MenuItem>
+            )}
+            <MenuItem icon="star" onClick={act(() => run(() => api.star(chat.id, m.id, !m.starred)))}>
+              {m.starred ? "Remove star" : "Star"}
+            </MenuItem>
+            {(mine || Object.keys(m.reactions).length > 0) && (
+              <MenuItem icon="info" onClick={act(onInfo)}>
+                Info
+              </MenuItem>
+            )}
+            <MenuItem icon="trash" danger onClick={act(onDelete)}>
+              Delete
+            </MenuItem>
+          </>
+        ))}
+    </Popover>
+  );
+}
+
+function DeleteSheet({ message, chat, me, onClose, run }) {
+  const { api } = useApp();
+  const card = message && ["hangout", "plan"].includes(message.kind);
+  const all = message && !card && (message.senderId === me || (chat.kind === "group" && chat.adminIds.includes(me)));
+  const remove = (everyone) => () => {
+    onClose();
+    run(() => api.deleteMessage(chat.id, message.id, everyone));
+  };
+  return (
+    <Sheet open={Boolean(message)} onClose={onClose} title="Delete message?">
+      <div className="sheet-form">
+        {all && (
+          <button className="btn danger wide" onClick={remove(true)}>
+            Delete for everyone
+          </button>
+        )}
+        <button className="btn ghost wide" onClick={remove(false)}>
+          Delete for me
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+function InfoSheet({ message, chat, me, onClose, run }) {
+  const { api } = useApp();
+  const last = useRef(message);
+  if (message) last.current = message;
+  const m = last.current;
+  if (!m) return null;
+  const person = (id) => chat.members.find((x) => x.id === id);
+  const { read, delivered, who } = progress(chat, m, me);
+  const groups = [
+    ["Read", read],
+    ["Delivered", delivered.filter((u) => !read.includes(u))],
+    ["Not delivered yet", who.filter((u) => !delivered.includes(u))],
+  ];
+  const Row = ({ id, end }) => (
+    <li>
+      <Avatar id={id} name={person(id)?.username ?? "?"} photoId={person(id)?.photoId} size={36} colour={lineColour(id, chat.memberIds)} />
+      <span>{id === me ? "You" : (person(id)?.username ?? "Someone who left")}</span>
+      {end}
+    </li>
+  );
+  return (
+    <Sheet open={Boolean(message)} onClose={onClose} title="Message info">
+      <div className="sheet-form info-sheet">
+        {Object.keys(m.reactions).length > 0 && (
+          <section>
+            <h3>Reactions</h3>
+            <ul>
+              {Object.entries(m.reactions).map(([u, e]) => (
+                <Row
+                  key={u}
+                  id={u}
+                  end={
+                    <>
+                      {u === me && (
+                        <button className="link" onClick={() => run(() => api.react(chat.id, m.id, null))}>
+                          Remove
+                        </button>
+                      )}
+                      <b className="emoji">{e}</b>
+                    </>
+                  }
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        {m.senderId === me &&
+          groups.map(
+            ([label, ids]) =>
+              ids.length > 0 && (
+                <section key={label}>
+                  <h3>{label}</h3>
+                  <ul>
+                    {ids.map((u) => (
+                      <Row key={u} id={u} />
+                    ))}
+                  </ul>
+                </section>
+              ),
+          )}
+        {m.senderId === me && !who.length && <p className="muted">No one else was in the chat when you sent this.</p>}
+      </div>
+    </Sheet>
+  );
+}
+
+export function PhotoViewer({ m, onClose }) {
+  const { session } = useApp();
+  const { url } = useMedia(m.media?.id);
+  const src = m.localUrl ?? url;
+  useEffect(() => {
+    const key = (e) => e.key === "Escape" && onClose();
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label="Photo" onClick={onClose}>
+      <header onClick={(e) => e.stopPropagation()}>
+        <button className="icon-btn" onClick={onClose} aria-label="Close" autoFocus>
+          <Icon name="close" />
+        </button>
+        <span className="grow">{m.senderId === session.user.id ? "You" : m.senderName}</span>
+        <button className="icon-btn" onClick={() => save(src, m.media?.name || "Photo.jpg")} aria-label="Save photo">
+          <Icon name="download" />
+        </button>
+      </header>
+      {src && <img src={src} alt={m.text || "Photo"} />}
+      {m.text && <p>{m.text}</p>}
     </div>
   );
 }
-
-function Composer({ gid }) {
-  const { api } = useApp();
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  async function submit(e) {
-    e.preventDefault();
-    const body = text.trim();
-    if (!body) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const m = await api.send(gid, body);
-      setText("");
-      dispatchEvent(new CustomEvent("chat:sent", { detail: m }));
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form className="composer" onSubmit={submit}>
-      {error && <ErrorNote error={error} compact />}
-      <div className="composer-row">
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Message"
-          maxLength={2000}
-          aria-label="Message"
-          enterKeyHint="send"
-        />
-        <button className="btn primary round" disabled={!text.trim() || busy} aria-label="Send">
-          <Icon name="send" />
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function MembersSheet({ open, onClose, group, onChange }) {
-  const { api, session, notify } = useApp();
-  const [username, setUsername] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const [confirmLeave, setConfirmLeave] = useState(false);
-
-  async function add(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const g = await api.add(group.id, username.trim());
-      onChange(g);
-      notify(`Added ${username.trim()}`);
-      setUsername("");
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function leave() {
-    if (!confirmLeave) return setConfirmLeave(true);
-    setBusy(true);
-    try {
-      await api.leave(group.id);
-      notify(`Left ${group.name}`);
-      go("/groups");
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet open={open} onClose={onClose} title={group.name}>
-      <div className="sheet-form">
-        <ul className="member-list">
-          {group.members.map((m) => (
-            <li key={m.id}>
-              <i style={{ background: lineColour(m.id, group.memberIds) }} />
-              <span>{m.username}</span>
-              {m.id === session.user.id && <small>you</small>}
-              {m.id === group.createdBy && m.id !== session.user.id && <small>created the group</small>}
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={add} className="inline-form">
-          <label className="field">
-            <span>Add a friend</span>
-            <div className="inline-row">
-              <input
-                value={username}
-                onChange={(e) => setUsername(e.target.value.replace(/\s/g, ""))}
-                placeholder="Their username"
-                autoCapitalize="off"
-                autoComplete="off"
-                spellCheck="false"
-              />
-              <button className="btn primary" disabled={!username.trim() || busy}>
-                Add
-              </button>
-            </div>
-          </label>
-        </form>
-        <ErrorNote error={error} compact />
-        <button className={`btn wide ${confirmLeave ? "danger" : "ghost"}`} onClick={leave} disabled={busy}>
-          {confirmLeave ? `Tap again to leave ${group.name}` : "Leave group"}
-        </button>
-      </div>
-    </Sheet>
-  );
-}
-
-const iso = (d) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-// The next 14 days to offer, starting tomorrow.
-function upcoming() {
-  return Array.from({ length: 14 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i + 1);
-    return iso(d);
-  });
-}
-// A weekend is the usual hangout, so start with the next Saturday and Sunday ticked.
-const weekend = (days) => {
-  const sat = days.find((d) => new Date(d + "T00:00:00").getDay() === 6);
-  return sat ? days.filter((d) => new Date(d + "T00:00:00").getDay() === 6 || new Date(d + "T00:00:00").getDay() === 0).slice(0, 2) : days.slice(0, 1);
-};
-const MAX_DAYS = 7;
-
-function StartSheet({ open, onClose, gid }) {
-  const { api } = useApp();
-  const days = upcoming();
-  const [picked, setPicked] = useState(() => new Set(weekend(days)));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const p = await api.start(gid, days.filter((d) => picked.has(d)));
-      go(`/p/${p.id}/answer`);
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
-  }
-  return (
-    <Sheet open={open} onClose={onClose} title="Start a hangout poll">
-      <form className="sheet-form" onSubmit={submit}>
-        <div className="field">
-          <span>Which days could work?</span>
-          <div className="chips small" role="group" aria-label="Days to offer">
-            {days.map((d) => (
-              <button
-                type="button"
-                key={d}
-                className={`chip ${picked.has(d) ? "on" : ""}`}
-                aria-pressed={picked.has(d)}
-                onClick={() =>
-                  setPicked((cur) => {
-                    const n = new Set(cur);
-                    if (n.has(d)) n.delete(d);
-                    else if (n.size < MAX_DAYS) n.add(d);
-                    return n;
-                  })
-                }
-              >
-                {shortDate(d)}
-              </button>
-            ))}
-          </div>
-          <small>
-            Offer up to {MAX_DAYS} days. Everyone says which they can make and how long to hang out. The plan uses the
-            first day that suits everyone. You close the poll once they've all answered.
-          </small>
-        </div>
-        <ErrorNote error={error} compact />
-        <button className="btn primary wide" disabled={picked.size === 0 || busy}>
-          {busy ? "Starting…" : "Start poll"}
-        </button>
-      </form>
-    </Sheet>
-  );
-}
-

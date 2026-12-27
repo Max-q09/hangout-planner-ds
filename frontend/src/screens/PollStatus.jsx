@@ -1,23 +1,26 @@
 import { useEffect, useState } from "react";
-import { useApp } from "../App.jsx";
+import { useApp } from "../lib/app.js";
+import { useChats } from "../lib/store.js";
 import { decodeSlots } from "../api/index.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
 import { dayList, hours, lineColour, longDate, names, runs, rupees, shortDate, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
+import { Converge } from "../components/HangoutCard.jsx";
+import { Sheet } from "../components/Sheet.jsx";
 import { ErrorNote, Gate } from "../components/States.jsx";
 
 export default function PollStatus({ pid }) {
-  const { api } = useApp();
-  // Every phone watches the poll, so all of them move to the results when it closes.
+  const { api, store } = useApp();
+  const live = useChats(store).polls.get(pid);
+  // The server pushes every change to the poll, so all phones move to the plan together.
   const load = useLoad(
     async () => {
       const poll = await api.status(pid);
       const group = await api.group(poll.groupId);
       return { poll, group };
     },
-    [api, pid],
-    { every: 3000 },
+    [api, pid, live],
   );
   const closed = load.data?.poll.status === "closed";
   useEffect(() => {
@@ -45,11 +48,23 @@ function Status({ poll, group, error }) {
   const mine = poll.myResponse;
   const free = mine ? runs(Array.from({ length: 48 }, (_, i) => decodeSlots(mine.slots).includes(i))) : [];
 
+  const [cancelling, setCancelling] = useState(false);
+  async function cancel() {
+    setCloseError(null);
+    try {
+      await api.cancel(poll.id);
+      go(`/g/${poll.groupId}`);
+    } catch (e) {
+      setCloseError(e);
+    } finally {
+      setCancelling(false);
+    }
+  }
   async function close() {
     setClosing(true);
     setCloseError(null);
     try {
-      await api.close(poll.id);
+      await api.close(poll.id, !ready);
       go(`/p/${poll.id}/results`, { replace: true });
     } catch (e) {
       setCloseError(e);
@@ -62,14 +77,20 @@ function Status({ poll, group, error }) {
     dock = (
       <div className="step-dock">
         <ErrorNote error={closeError} compact />
-        <button className="btn primary wide" disabled={!ready || closing} onClick={close}>
-          {closing ? "Planning…" : "Close and plan"}
-        </button>
         {!ready && (
           <p className="dock-hint">
-            {poll.pendingIds.includes(me) ? "Answer the poll yourself first." : `Waiting for ${names(waiting)}.`}
+            {poll.pendingIds.includes(me)
+              ? "Answer the poll yourself first."
+              : `Waiting for ${names(waiting)}. If you plan now, their time and budget won't count.`}
           </p>
         )}
+        <button
+          className={`btn wide ${ready ? "primary" : "ghost"}`}
+          disabled={closing || poll.pendingIds.includes(me)}
+          onClick={close}
+        >
+          {closing ? "Planning…" : ready ? "Close and plan" : "Plan without waiting"}
+        </button>
       </div>
     );
   } else if (poll.status === "open") {
@@ -83,6 +104,7 @@ function Status({ poll, group, error }) {
   return (
     <Screen back={`/g/${poll.groupId}`} title="Hangout poll" sub={group.name} dock={dock}>
       <h2 className="page-title">{poll.dates.length > 1 ? dayList(poll.dates) : longDate(poll.date)}</h2>
+      <Converge ids={everyone} all={ids} done={poll.answeredIds} />
       <p className="tally">
         <strong>{poll.answeredIds.length}</strong> of {everyone.length} answered
       </p>
@@ -135,7 +157,20 @@ function Status({ poll, group, error }) {
           </button>
         )
       )}
-      {poll.status === "cancelled" && <p className="muted">This poll was cancelled because everyone left the group.</p>}
+      {poll.status === "cancelled" && <p className="muted">This poll was cancelled. Start a new one from the chat.</p>}
+      {poll.status === "open" && (isCreator || group.adminIds?.includes(me)) && (
+        <button className="link quiet" onClick={() => setCancelling(true)}>
+          Cancel this poll
+        </button>
+      )}
+      <Sheet open={cancelling} onClose={() => setCancelling(false)} title="Cancel this poll?">
+        <div className="sheet-form">
+          <p className="muted">Everyone's answers are dropped and the chat says it was cancelled.</p>
+          <button className="btn danger wide" onClick={cancel}>
+            Cancel poll
+          </button>
+        </div>
+      </Sheet>
       <ErrorNote error={error} compact />
     </Screen>
   );

@@ -10,7 +10,12 @@ const proxy = {
     target: process.env.API_TARGET || "http://127.0.0.1:8000",
     changeOrigin: true,
     rewrite: (path) => path.replace(/^\/api/, ""),
-    configure: (p) => p.on("proxyReq", (req) => req.removeHeader("origin")),
+    configure: (p) => {
+      p.on("proxyReq", (req) => req.removeHeader("origin"));
+      // Live updates stay open. If the backend stops, drop the phone's side too, so it
+      // sees the break at once and starts reconnecting.
+      p.on("proxyRes", (from, _req, to) => from.on("close", () => from.complete || to.destroy()));
+    },
   },
 };
 

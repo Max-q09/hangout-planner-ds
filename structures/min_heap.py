@@ -1,10 +1,22 @@
-"""Array-backed binary min-heap and bounded TopK (01_min_heap.md)."""
+"""Data structure 4: binary min-heap in an array, and TopK built on it.
+
+The children of index i are 2i + 1 and 2i + 2, and no child is smaller than its parent.
+
+    operation        time
+    push, pop        O(log n)
+    peek             O(1)
+    heapify          O(n)
+    TopK.offer       O(log k), so the best k of n cost O(n log k)
+
+Used for: Dijkstra's frontier, the top 3 hangout spots, and the newest matches when
+searching messages.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Iterable
 
-from planner.errors import EmptyHeapError, InvalidInputError
+from .errors import EmptyHeapError, InvalidInputError
 
 
 class MinHeap:

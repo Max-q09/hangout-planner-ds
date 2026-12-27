@@ -17,9 +17,9 @@ FORBIDDEN_MODULES = {
 FORBIDDEN_COLLECTIONS_NAMES = {"deque", "OrderedDict"}
 
 CHECKED_PATHS = [
-    ROOT / "planner" / "structures" / "min_heap.py",
-    ROOT / "planner" / "structures" / "graph.py",
-    ROOT / "planner" / "structures" / "linked_list.py",
+    ROOT / "structures" / "min_heap.py",
+    ROOT / "structures" / "graph.py",
+    ROOT / "structures" / "linked_list.py",
     ROOT / "planner" / "routing.py",
     ROOT / "planner" / "recommend.py",
     ROOT / "planner" / "itinerary.py",
@@ -54,7 +54,7 @@ def _scan_forbidden(path: Path) -> list[str]:
 
 def test_X1_no_forbidden_imports() -> None:
     """No graded W3 module (or anywhere in planner/) may import forbidden DS libraries."""
-    paths = sorted(set(CHECKED_PATHS) | set((ROOT / "planner").rglob("*.py")))
+    paths = sorted(set(CHECKED_PATHS) | set((ROOT / "planner").rglob("*.py")) | set((ROOT / "structures").glob("*.py")))
     violations: list[str] = []
     for path in paths:
         violations.extend(_scan_forbidden(path))
