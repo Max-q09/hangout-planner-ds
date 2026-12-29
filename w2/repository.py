@@ -13,7 +13,7 @@ from threading import RLock
 
 from structures import HashMap, HashSet
 
-from .availability import plan_windows, schedule
+from .availability import agree, schedule, windows_of
 from .engines import ROOT, Engine, selected_mode
 from .errors import ApiError, ConflictError, InvalidInputError, NotFoundError
 from .media import MediaFolder
@@ -25,6 +25,7 @@ from .storage import SnapshotFile, StateMoved
 # Per-member chat state, saved as [userId, value] pairs or plain lists of users.
 POSITIONS = ("joined", "read", "delivered", "cleared")
 PEOPLE = ("admins", "muted", "pinned", "archived")
+OUTCOME = ("common", "fallback", "duration", "window", "leftOut")
 
 
 def identity(token):
@@ -99,6 +100,8 @@ class Repository(Messaging):
                     "dates": p.dates,
                     "status": p.status,
                     "skipped": p.skipped,
+                    # What closing decided, so a restart never changes a plan.
+                    "outcome": {k: getattr(p, k) for k in OUTCOME},
                     "rsvps": sorted(p.rsvps.items()),
                     "responses": [
                         (uid, a.model_dump()) for uid, a in sorted(p.responses.items())
@@ -162,8 +165,12 @@ class Repository(Messaging):
                 poll.rsvps.put(uid, status)
             for uid, answer in row["responses"]:
                 poll.responses.put(uid, Answer.model_validate(answer))
-            if poll.status == "closed":
-                self.settle(poll)
+            if "outcome" in row:
+                for name in OUTCOME:
+                    setattr(poll, name, row["outcome"][name])
+            elif poll.status == "closed":
+                # Saved before plans could go with the majority. Keep what it showed.
+                self.settle_for_all(poll)
             self.polls.put(poll.id, poll)
         self.engine.load(state["itineraries"])
         for record in state.get("media", ()):
@@ -275,10 +282,10 @@ class Repository(Messaging):
         return uid
 
     def active(self, group):
-        if group.pollIds:
-            poll = self.polls[group.pollIds[-1]]
-            if poll.status == "open":
-                return poll
+        # An older poll can be the open one, after its organiser reopened it.
+        for pid in reversed(group.pollIds):
+            if self.polls[pid].status == "open":
+                return self.polls[pid]
         return None
 
     def leave(self, group, uid):
@@ -299,7 +306,15 @@ class Repository(Messaging):
                 poll.createdBy = group.createdBy
 
     def settle(self, poll):
-        """Fix the day, the shared runs and the planned length from the answers."""
+        """Decide the day, the hours and who the plan is for."""
+        found = agree(poll.responses, poll.dates, self.engine.fits)
+        if found:
+            poll.date, poll.common, poll.window, poll.leftOut, poll.duration = found
+        else:
+            self.settle_for_all(poll)
+
+    def settle_for_all(self, poll):
+        """What everyone shares, or the busiest half-hour, to explain a missing plan."""
         poll.date, poll.common, poll.fallback, poll.duration = schedule(
             poll.responses, poll.dates
         )
@@ -319,8 +334,7 @@ class Repository(Messaging):
         return self.polls.get(str(poll_id))
 
     def common_slots(self, poll):
-        # W3 plans inside these windows, so they stop at the length the group asked for.
-        return plan_windows(poll.common, poll.duration)
+        return windows_of(poll)
 
     def access(self, pid, uid, *, closed=False):
         poll = self.get_poll(pid)
@@ -368,6 +382,25 @@ class Repository(Messaging):
         poll.status = "closed"
         self.engine.prepare(poll)
         self.send(group, uid, "", kind="plan", pollId=poll.id)
+        self.poll_changed(poll)
+
+    def reopen(self, poll, uid):
+        """The organiser lets everyone change their answers. The old plan is dropped."""
+        if uid != self.editor(poll):
+            raise Forbidden("Only the organiser can reopen this poll")
+        group = self.groups[poll.groupId]
+        if self.active(group):
+            raise ConflictError("One open poll per group", code="open_poll_exists")
+        for u in list(poll.responses):
+            if u not in group.memberIds:
+                poll.responses.remove(u)
+        self.engine.forget(poll.id)
+        poll.status, poll.createdBy, poll.date = "open", uid, poll.dates[0]
+        poll.common, poll.window, poll.fallback, poll.duration = [], None, None, None
+        poll.skipped, poll.leftOut, poll.rsvps = [], [], HashMap()
+        self.note(
+            group, uid, f"{self.users[uid].username} reopened the poll so answers can change"
+        )
         self.poll_changed(poll)
 
     def cancel(self, poll, uid):
@@ -440,6 +473,8 @@ class Repository(Messaging):
             "fallback": p.fallback,
             "timeZone": "Asia/Kolkata",
             "skippedIds": p.skipped if p.status == "closed" else [],
+            "leftOutIds": p.leftOut,
+            "planWindow": p.window,
             "rsvps": dict(sorted(p.rsvps.items())),
             "plan": self.stops(p),
         }

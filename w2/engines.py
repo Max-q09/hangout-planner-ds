@@ -7,10 +7,11 @@ import os
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
 from structures import HashMap, HashSet
 
-from .availability import plan_windows
+from .availability import windows_of
 from .errors import ConflictError, InvalidInputError, W3Required
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,23 @@ AREAS = (
 )
 
 
+class PlannerPolls:
+    """A poll as the planner should see it: only the people and hours the plan is for."""
+
+    def __init__(self, repo):
+        self.repo = repo
+        self.save_state = repo.save_state
+
+    def get_poll(self, poll_id):
+        poll = self.repo.get_poll(poll_id)
+        return poll and SimpleNamespace(
+            status=poll.status, responses=poll.coming, windows=windows_of(poll)
+        )
+
+    def common_slots(self, poll):
+        return poll.windows
+
+
 class Engine:
     def __init__(self, mode, repo):
         self.mode = mode
@@ -45,7 +63,7 @@ class Engine:
             from structures.graph import HashMapStore
 
             city = load_city(ROOT / "data/city.json", store=HashMapStore(HashMap()))
-            self.planner = Planner(city, w2=repo, backing_map=HashMap())
+            self.planner = Planner(city, w2=PlannerPolls(repo), backing_map=HashMap())
             raw = serialise_map(city)
         elif mode == "alternate":
             from backend.w3 import graph, recommendation
@@ -119,33 +137,45 @@ class Engine:
             raise InvalidInputError(str(exc)) from exc
         return {"minutes": minutes, "costRs": cost, "path": path}
 
-    def rank(self, poll):
-        windows = plan_windows(poll.common, poll.duration)
+    def best(self, responses, windows, k=3):
+        """The top places for these answers."""
         if self.mode == "planner":
-            results = (
-                self.planner.recommend(poll.responses, windows, k=3) if windows else []
-            )
+            return self.planner.recommend(responses, windows, k=k) if windows else []
+        answers = HashMap()
+        for uid, answer in responses.items():
+            answers.put(uid, answer.model_dump())
+        return self.ranking.recommend(answers, windows, k)
+
+    def fits(self, responses, window):
+        """Whether any place suits these people for this window."""
+        return bool(self.best(responses, [window], 1))
+
+    def forget(self, poll_id):
+        """Drop an itinerary whose poll is taking answers again."""
+        if self.mode == "planner":
+            self.planner.store.remove(poll_id)
+        elif self.mode == "alternate":
+            self.index.remove(poll_id)
+
+    def rank(self, poll):
+        windows, responses = windows_of(poll), poll.coming
+        results = self.best(responses, windows)
+        if self.mode == "planner":
             if results:
                 diag = {
                     "window": results[0]["window"],
-                    "members": len(poll.responses),
-                    "minBudget": min(a.budgetMax for a in poll.responses.values()),
+                    "members": len(responses),
+                    "minBudget": min(a.budgetMax for a in responses.values()),
                     "reason": None,
                 }
             else:
-                _, diag = self.planner.recommend_with_diagnostics(
-                    poll.responses, windows
-                )
+                _, diag = self.planner.recommend_with_diagnostics(responses, windows)
         else:
-            answers = HashMap()
-            for uid, answer in poll.responses.items():
-                answers.put(uid, answer.model_dump())
-            results = self.ranking.recommend(answers, windows)
             diag = {
                 "reason": None
                 if results
                 else ("no_common_window" if not windows else "no_matching_spot"),
-                "minBudget": min(a.budgetMax for a in poll.responses.values()),
+                "minBudget": min(a.budgetMax for a in responses.values()),
             }
         if self.mode == "stub":
             diag["stub"] = True
@@ -175,8 +205,8 @@ class Engine:
             self.plans.create(
                 poll.id,
                 [r["spotId"] for r in results],
-                plan_windows(poll.common, poll.duration),
-                [r.homeNodeId for r in poll.responses.values()],
+                windows_of(poll),
+                [r.homeNodeId for r in poll.coming.values()],
             )
 
     def itinerary(self, poll):

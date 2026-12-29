@@ -149,6 +149,7 @@ function Status({ poll, group, error }) {
               Change my answer
             </button>
           )}
+          {poll.status === "open" && <p className="muted">You can change it until the plan is made.</p>}
         </section>
       ) : (
         poll.status === "open" && (

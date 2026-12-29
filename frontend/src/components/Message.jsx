@@ -100,7 +100,7 @@ export const Message = memo(function Message({ m, chat, me, head, flash, later, 
             {m.kind === "spot" && <Spot id={m.spotId} />}
             {m.kind === "poll" && <QuickVote m={m} chat={chat} me={me} />}
             {m.kind === "hangout" && <HangoutCard pollId={m.pollId} chat={chat} later={later} />}
-            {m.kind === "plan" && <PlanCard pollId={m.pollId} chat={chat} />}
+            {m.kind === "plan" && <PlanCard pollId={m.pollId} chat={chat} later={later} />}
             {m.text && !card && (
               <p className="text">
                 <RichText text={m.text} />

@@ -309,3 +309,43 @@ def test_RC15_invalid_inputs() -> None:
         )
     with pytest.raises(InvalidInputError):
         choose_window([])
+
+
+def _fare_city(fares_to_x: tuple[int, int], fares_to_y: tuple[int, int]):
+    """Two homes, two spots, every trip 20 minutes. Only the fares differ."""
+    nodes = [
+        {"id": 0, "x": 0.0, "y": 0.0, "kind": "home"},
+        {"id": 1, "x": 1.0, "y": 0.0, "kind": "home"},
+        {"id": 2, "x": 2.0, "y": 0.0, "kind": "spot"},
+        {"id": 3, "x": 3.0, "y": 0.0, "kind": "spot"},
+    ]
+    edges = [
+        {"from": home, "to": node, "minutes": 20, "costRs": fares[home], "mode": "bus"}
+        for node, fares in ((2, fares_to_x), (3, fares_to_y))
+        for home in (0, 1)
+    ]
+    spots = [
+        {"id": i, "nodeId": i + 2, "name": n, "tags": ["cafe"], "priceLevel": 100, "opensAt": 16, "closesAt": 44}
+        for i, n in enumerate("XY")
+    ]
+    return build_city_from_dict({"nodes": nodes, "edges": edges, "spots": spots}, validate=False)
+
+
+@pytest.mark.parametrize(
+    "x, y, winner",
+    [
+        ((0, 12), (8, 8), 1),  # Same fare for all beats one free ride and one dear one
+        ((0, 12), (12, 12), 1),  # even when that means paying more in total
+        ((10, 10), (4, 4), 1),  # Equally balanced: cheaper wins
+        ((6, 6), (6, 6), 0),
+    ],
+)
+def test_fares_are_balanced(x, y, winner) -> None:
+    city = _fare_city(x, y)
+    answer = {"activities": ["cafe"], "budgetMax": 200}
+    responses = {"A": {**answer, "homeNodeId": 0}, "B": {**answer, "homeNodeId": 1}}
+    recs, _ = recommend_for_city(city, TreeCache(city.adj), responses, [(20, 28)], k=2)
+    assert recs[0]["spotId"] == winner
+    fares = (x, y)[winner]
+    assert recs[0]["breakdown"]["maxFareRs"] == max(fares)
+    assert recs[0]["breakdown"]["spreadFareRs"] == max(fares) - min(fares)

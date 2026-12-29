@@ -73,6 +73,7 @@ export function plannerApi(base = "http://127.0.0.1:8000", token = "") {
     status: p => call("/polls/" + id(p)),
     respond: (p,answer) => call("/polls/" + id(p) + "/responses","POST",answer),
     close: (p,withoutPending = false) => call("/polls/" + id(p) + "/close","POST",{withoutPending}),
+    reopen: p => call("/polls/" + id(p) + "/reopen","POST"),
     cancel: p => call("/polls/" + id(p) + "/cancel","POST"),
     rsvp: (p,status) => call("/polls/" + id(p) + "/rsvp","PUT",{status}),
     hangouts: () => call("/hangouts"),

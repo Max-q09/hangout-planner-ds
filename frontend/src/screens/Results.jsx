@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useApp } from "../lib/app.js";
 import { useChats } from "../lib/store.js";
 import { save } from "../lib/media.js";
@@ -9,16 +10,24 @@ import { Screen } from "../components/Screen.jsx";
 import { Rsvp } from "../components/HangoutCard.jsx";
 import { Empty, Gate } from "../components/States.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { Sheet } from "../components/Sheet.jsx";
+import { explain } from "../lib/errors.js";
 
 export function usePlan(pid) {
-  const { api } = useApp();
+  const { api, store } = useApp();
+  const status = useChats(store).polls.get(pid)?.status;
   return useLoad(async () => {
     const poll = await api.status(pid);
+    if (poll.status === "open") {
+      // The organiser reopened it, so there's no plan to show until it closes again.
+      go(`/p/${pid}`, { replace: true });
+      return new Promise(() => {});
+    }
     const [group, results] = await Promise.all([api.group(poll.groupId), api.results(pid)]);
     const ids = [...new Set([...group.memberIds, ...poll.answeredIds])];
     const nameOf = (id) => group.members.find((m) => m.id === id)?.username ?? "Former member";
     return { poll, group, results, ids, nameOf };
-  }, [api, pid]);
+  }, [api, pid, status]);
 }
 
 const REASONS = {
@@ -66,6 +75,15 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
   };
   const me = session.user.id;
   const { commonSlots, fallback, recommendations: recs, diagnostics } = results;
+  const out = poll.leftOutIds ?? [];
+  // Plans saved by an earlier version have no planWindow. They use the first shared run.
+  const when =
+    poll.planWindow ??
+    (commonSlots.length && [
+      commonSlots[0][0],
+      poll.durationSlots ? Math.min(commonSlots[0][1], commonSlots[0][0] + poll.durationSlots) : commonSlots[0][1],
+    ]);
+  const also = commonSlots.filter(([a, b]) => !(a <= when[0] && when[1] <= b));
   const label = (id) => (id === me ? "You" : nameOf(id));
 
   return (
@@ -73,10 +91,14 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
       <section className="window">
         {commonSlots.length ? (
           <>
-            <p>Everyone's free on {longDate(poll.date)}</p>
-            <h2>{span(...(poll.durationSlots ? [commonSlots[0][0], Math.min(commonSlots[0][1], commonSlots[0][0] + poll.durationSlots)] : commonSlots[0]))}</h2>
+            <p>
+              {out.length
+                ? `Works for ${poll.answeredIds.length - out.length} of ${poll.answeredIds.length} on ${longDate(poll.date)}`
+                : `Everyone's free on ${longDate(poll.date)}`}
+            </p>
+            <h2>{span(...when)}</h2>
             {poll.durationSlots && <p className="muted">Planned for {hours(poll.durationSlots)}, the shortest length anyone asked for.</p>}
-            {commonSlots.length > 1 && <p className="muted">Also {commonSlots.slice(1).map((w) => span(...w)).join(", ")}</p>}
+            {also.length > 0 && <p className="muted">Also free {also.map((w) => span(...w)).join(", ")}</p>}
           </>
         ) : (
           <>
@@ -85,10 +107,10 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
             {fallback ? (
               <p className="muted">
                 The best half-hour is {span(fallback.startSlot, fallback.endSlot)}, when {fallback.availableCount} of{" "}
-                {poll.answeredIds.length} are free. Start a new poll in the chat with more free time marked.
+                {poll.answeredIds.length} are free. No plan suits more than half of the group either.
               </p>
             ) : (
-              <p className="muted">Nobody marked any free time. Start a new poll in the chat.</p>
+              <p className="muted">Nobody marked any free time.</p>
             )}
           </>
         )}
@@ -96,6 +118,13 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
 
       {live.skippedIds.length > 0 && (
         <p className="note">Planned without {names(live.skippedIds.map(label).map((n) => (n === "You" ? "you" : n)))}, who hadn't answered.</p>
+      )}
+
+      {out.length > 0 && (
+        <p className="note">
+          No plan fits everyone's answers, so this one goes with the majority. It doesn't fit the time or budget of{" "}
+          {names(out.map(label).map((n) => (n === "You" ? "you" : n)))}.
+        </p>
       )}
 
       {live.plan && (
@@ -114,7 +143,7 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
           {typeof REASONS[diagnostics?.reason] === "function"
             ? REASONS[diagnostics.reason](diagnostics)
             : (REASONS[diagnostics?.reason] ?? "No spot matches everyone's answers.")}{" "}
-          Start a new poll with different activities or budgets.
+          No plan suits more than half of the group either.
         </Empty>
       )}
 
@@ -122,6 +151,8 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
         {recs.map((r) => {
           const trips = Object.entries(r.perUser).sort((a, b) => ids.indexOf(a[0]) - ids.indexOf(b[0]));
           const max = Math.max(...trips.map(([, t]) => t.minutes), 1);
+          const fares = trips.map(([, t]) => t.costRs);
+          const [low, high] = [Math.min(...fares), Math.max(...fares)];
           const spot = r.spot;
           return (
             <li key={r.spotId} className="rec" style={{ "--d": r.rank - 1 }}>
@@ -147,11 +178,14 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
                       <span className="trip-bar">
                         <i style={{ width: `${(t.minutes / max) * 100}%`, background: lineColour(uid, ids) }} />
                       </span>
-                      <span className="trip-min">{t.minutes} min</span>
+                      <span className="trip-min">
+                        {t.minutes} min, {rupees(t.costRs)}
+                      </span>
                     </span>
                   ))}
                 </span>
                 <span className="rec-foot">
+                  <span>{high === 0 ? "No fares" : low === high ? `${rupees(high)} fare each` : `Fares ₹${low} to ₹${high}`}</span>
                   <span>Score {r.score.toFixed(2)}</span>
                   <span>See routes</span>
                 </span>
@@ -160,6 +194,46 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
           );
         })}
       </ol>
+      <Reopen poll={poll} me={me} nameOf={nameOf} />
+    </>
+  );
+}
+
+// Answers are fixed once there's a plan, unless the organiser opens them up again.
+function Reopen({ poll, me, nameOf }) {
+  const { api, notify } = useApp();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (poll.editorId !== me)
+    return poll.editorId ? (
+      <p className="muted reopen">Want to change your answer? Ask {nameOf(poll.editorId)} to reopen the poll.</p>
+    ) : null;
+  async function reopen() {
+    setBusy(true);
+    try {
+      await api.reopen(poll.id);
+      go(`/p/${poll.id}`, { replace: true });
+    } catch (e) {
+      notify(explain(e));
+      setBusy(false);
+      setAsking(false);
+    }
+  }
+  return (
+    <>
+      <button className="btn ghost wide reopen" onClick={() => setAsking(true)}>
+        Let people change answers
+      </button>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Reopen the poll?">
+        <div className="sheet-form">
+          <p className="muted">
+            Everyone can change their answer, and then you make a new plan. This plan and the replies to it are dropped.
+          </p>
+          <button className="btn primary wide" disabled={busy} onClick={reopen}>
+            {busy ? "Reopening…" : "Reopen poll"}
+          </button>
+        </div>
+      </Sheet>
     </>
   );
 }

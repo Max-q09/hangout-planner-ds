@@ -117,7 +117,7 @@ function HangoutBanner({ chat, polls, onJump }) {
   const { session, spotsById } = useApp();
   const poll = [...polls.values()]
     .filter((p) => p.groupId === chat.id && (p.status === "open" || (p.plan && p.date >= todayIso())))
-    .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
+    .sort((a, b) => (b.status === "open") - (a.status === "open") || Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
   if (!poll) return null;
   if (poll.status === "open") {
     const answered = poll.answeredIds.includes(session.user.id);
@@ -287,7 +287,8 @@ function Thread({ chat, thread, focus, setMode, jumpRef }) {
     [jump, setMode, store],
   );
 
-  const plans = new Set(list.filter((m) => m.kind === "plan").map((m) => m.pollId));
+  // A reopened poll can be planned twice. Only its newest plan is shown in full.
+  const plans = new Map(list.filter((m) => m.kind === "plan").map((m) => [m.pollId, m.id]));
 
   async function forwardTo(message, chats) {
     setForward(null);
@@ -340,7 +341,7 @@ function Thread({ chat, thread, focus, setMode, jumpRef }) {
                   me={me}
                   head={head}
                   flash={flash === m.id}
-                  later={m.kind === "hangout" && plans.has(m.pollId)}
+                  later={(m.kind === "hangout" && plans.has(m.pollId)) || (m.kind === "plan" && plans.get(m.pollId) !== m.id)}
                   actions={actions}
                 />,
               ];

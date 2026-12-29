@@ -92,17 +92,30 @@ const CHOICES = [
   ["no", "Can't go"],
 ];
 
-export function PlanCard({ pollId, chat }) {
+export function PlanCard({ pollId, chat, later }) {
   const { session, store, spotsById } = useApp();
   const { polls } = useChats(store);
   const poll = polls.get(pollId);
   if (!poll) return <HangoutCard pollId={pollId} chat={chat} />;
   const me = session.user.id;
+  if (later || poll.status === "open")
+    return (
+      <div className="hangout off">
+        <strong>Earlier plan</strong>
+        <p>{later ? "The poll was reopened and planned again." : "The poll is open again, so answers can change."}</p>
+        {!later && (
+          <button className="btn ghost small" onClick={() => go(`/p/${poll.id}/answer`)}>
+            {poll.answeredIds.includes(me) ? "Change my answer" : "Answer"}
+          </button>
+        )}
+      </div>
+    );
+  const out = poll.leftOutIds ?? [];
   if (!poll.plan)
     return (
       <div className="hangout">
-        <strong>{poll.commonSlots.length ? "No place fits everyone's answers" : "No time works for everyone"}</strong>
-        <p>See what got in the way, then try another poll.</p>
+        <strong>{poll.commonSlots.length ? "No place fits enough of you" : "No time works for enough of you"}</strong>
+        <p>See what got in the way. The organiser can reopen the poll so answers can change.</p>
         <button className="btn ghost small" onClick={() => go(`/p/${poll.id}/results`)}>
           See why
         </button>
@@ -112,11 +125,16 @@ export function PlanCard({ pollId, chat }) {
   const people = [...new Set([...poll.answeredIds, ...poll.skippedIds])];
   return (
     <div className="hangout plan">
-      <Converge ids={people} all={chat.memberIds} done={poll.answeredIds.filter((u) => poll.rsvps[u] !== "no")} arrived />
+      <Converge ids={people} all={chat.memberIds} done={poll.answeredIds.filter((u) => !out.includes(u) && poll.rsvps[u] !== "no")} arrived />
       <strong>{spotsById.get(stops[0]?.spotId)?.name ?? "The plan"}</strong>
       <p>
         {longDate(poll.date)}, {span(...when)}
       </p>
+      {out.length > 0 && (
+        <p className="muted">
+          Works for {poll.answeredIds.length - out.length} of {poll.answeredIds.length}. No plan fits everyone.
+        </p>
+      )}
       <ol className="mini-stops">
         {stops.map((s) => (
           <li key={s.spotId}>

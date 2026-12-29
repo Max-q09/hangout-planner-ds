@@ -333,3 +333,16 @@ class Poll:
     skipped: list = field(default_factory=list)
     # userId to going, maybe or no, once there is a plan.
     rsvps: HashMap = field(default_factory=HashMap)
+    # The half-hours the plan uses, or None if there is no plan.
+    window: tuple | None = None
+    # Members who answered, but whose answers the majority's plan can't fit.
+    leftOut: list = field(default_factory=list)
+
+    @property
+    def coming(self):
+        """The answers the plan is made from."""
+        kept = HashMap()
+        for uid, answer in self.responses.items():
+            if uid not in self.leftOut:
+                kept.put(uid, answer)
+        return kept

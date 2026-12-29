@@ -1,6 +1,6 @@
 """When a group is free, worked out from the bitmasks in their poll answers."""
 
-from structures import HashMap, Slots
+from structures import HashMap, HashSet, MinHeap, Slots
 
 
 def availability(responses, min_len=4):
@@ -73,6 +73,59 @@ def schedule(responses, dates):
     count, day, slot = top
     fallback = {"startSlot": slot, "endSlot": slot + 1, "availableCount": count}
     return day, [], fallback, duration
+
+
+def agree(responses, dates, fits):
+    """The plan that suits the most people: everyone if possible, never half or fewer.
+
+    Each (day, start, budget limit) allows one largest group: the people free for the
+    whole hangout who can spend at least that much. A heap hands the groups over from the
+    largest to the smallest, then by earliest day and start, and the first one with a
+    place that fits() wins.
+    Returns (date, shared runs, window, IDs left out, duration), or None.
+    """
+    duration = group_duration(responses)
+    length = duration or 4
+    groups = MinHeap()
+    for d, day in enumerate(dates):
+        here = [
+            (u, Slots(r.slots), r.budgetMax)
+            for u, r in responses.items()
+            if day in days_of(r, dates)
+        ]
+        for start in range(48 - length + 1):
+            needed = Slots(((1 << length) - 1) << start)
+            free = [(u, budget) for u, slots, budget in here if slots.covers(needed)]
+            for limit in sorted(HashSet(budget for _, budget in free)):
+                group = [u for u, budget in free if budget >= limit]
+                if 2 * len(group) <= len(responses):
+                    break
+                groups.push((-len(group), d, start), (day, start, limit, group))
+    tried = HashSet()
+    while not groups.is_empty():
+        _, (day, start, limit, group) = groups.pop()
+        answers = HashMap()
+        for u in group:
+            answers.put(u, responses[u])
+        runs, _ = availability(answers, length)
+        end = next(b for a, b in runs if a <= start < b)
+        window = (start, start + duration if duration else end)
+        # Only these three decide whether a place fits, so never ask twice.
+        tags = tuple(sorted(HashSet(t for r in answers.values() for t in r.activities)))
+        if (window, limit, tags) in tried:
+            continue
+        tried.add((window, limit, tags))
+        if fits(answers, window):
+            out = sorted(u for u in responses if u not in answers)
+            return day, runs, window, out, duration
+    return None
+
+
+def windows_of(poll):
+    """When a closed poll's hangout happens, as W3 wants it."""
+    if poll.window:
+        return [tuple(poll.window)]
+    return plan_windows(poll.common, poll.duration)
 
 
 def plan_windows(runs, duration):

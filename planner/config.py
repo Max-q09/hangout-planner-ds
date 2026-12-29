@@ -52,6 +52,11 @@ MIN_STOP_SLOTS: int = 2
 DEFAULT_CITY_PATH: str = "data/city.json"
 
 
+# Fares are far smaller numbers than minutes. In this city ₹20 is about as long a trip as
+# 60 minutes, so scoring treats them as equal.
+FARE_PER_HOUR: float = 20.0
+
+
 @dataclass(frozen=True)
 class ScoreWeights:
     """Weights for the recommendation scoring formula (04_recommendation.md §1)."""
@@ -60,3 +65,6 @@ class ScoreWeights:
     budget: float = 1.0
     max_trip: float = 2.0
     spread: float = 1.0
+    # Fares weigh as much as travel time. The gap counts most, so nobody pays far more.
+    max_fare: float = 1.0
+    fare_spread: float = 2.0

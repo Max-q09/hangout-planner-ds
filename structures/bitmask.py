@@ -5,7 +5,7 @@ leaves exactly the half-hours they all share.
 
     operation        time
     set, is_free     O(1)
-    and_             O(1), one machine instruction per person
+    and_, covers     O(1), one machine instruction per person
     free_runs        O(48), a single scan
 
 Used for: each person's free time in a hangout poll, and the shared window.
@@ -36,6 +36,10 @@ class Slots:
 
     def and_(self, other):
         return Slots(self.mask & other.mask)
+
+    def covers(self, other):
+        """True if every half-hour in other is free here too."""
+        return self.mask & other.mask == other.mask
 
     def free_runs(self, min_len=4):
         if type(min_len) is not int or min_len <= 0:

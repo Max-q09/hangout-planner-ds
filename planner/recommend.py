@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 
 from planner.city.model import City, SpotRec
-from planner.config import INF, SLOTS_PER_DAY, ScoreWeights, TAG_TO_BIT
+from planner.config import FARE_PER_HOUR, INF, SLOTS_PER_DAY, ScoreWeights, TAG_TO_BIT
 from planner.errors import InvalidInputError, UnknownNodeError
 from planner.routing import ShortestPathTree, TreeCache
 from structures.min_heap import TopK
@@ -200,17 +200,24 @@ def recommend_for_city(
         budget_fit = 1.0 if min_budget == 0 else 1.0 - (s.priceLevel / min_budget)
         max_m = max(ms)
         spread_m = max_m - min(ms)
+        fares = [trees[homes[u]].cost[s.nodeId] for u in members]
+        max_f = max(fares)
+        spread_f = max_f - min(fares)
         score = (
             weights.interest * interest_share
             + weights.budget * budget_fit
             - weights.max_trip * (max_m / 60.0)
             - weights.spread * (spread_m / 60.0)
+            - weights.max_fare * (max_f / FARE_PER_HOUR)
+            - weights.fare_spread * (spread_f / FARE_PER_HOUR)
         )
         breakdown = {
             "interestShare": interest_share,
             "budgetFit": budget_fit,
             "maxMinutes": max_m,
             "spreadMinutes": spread_m,
+            "maxFareRs": max_f,
+            "spreadFareRs": spread_f,
         }
         top.offer((round(score, 9), -s.id), (s, score, breakdown))
 

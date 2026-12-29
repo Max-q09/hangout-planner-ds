@@ -275,6 +275,9 @@ class _DictMap:
     def contains(self, key: str) -> bool:
         return key in self._d
 
+    def remove(self, key: str) -> bool:
+        return self._d.pop(key, None) is not None
+
     def keys(self) -> Iterable[str]:
         return list(self._d.keys())
 
@@ -312,6 +315,14 @@ class ItineraryStore:
                 self._keys.append(key)
             self._map.put(key, rec)
         return rec
+
+    def remove(self, poll_id: str | int) -> None:
+        """Forget one itinerary, if there is one."""
+        key = str(poll_id)
+        with self._lock:
+            if self._map.contains(key):
+                self._map.remove(key)
+                self._keys.remove(key)
 
     def dump_state(self) -> dict[str, Any]:
         """Serialize all itineraries as ordered stop lists for W2 persistence."""

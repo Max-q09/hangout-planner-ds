@@ -478,14 +478,133 @@ def test_closing_picks_the_first_day_everyone_can_make(api):
     assert c.get(RANK).json()["recommendations"]
 
 
-def test_no_shared_day_reports_the_best_half_hour(api):
+def test_plan_goes_with_the_majority(api):
     c, h = api
     c.post(START, json=WEEK).raise_for_status()
     one, two, three = "2027-01-02", "2027-01-03", "2027-01-04"
     answer_all(c, h, [[one, two], [two], [two, three], [one, three]])
     closed = c.post(CLOSE).json()
+    assert closed["date"] == two and closed["leftOutIds"] == ["u4"]
+    assert closed["commonSlots"] == [[24, 38]] and closed["fallback"] is None
+    ranked = c.get(RANK).json()
+    for rec in ranked["recommendations"]:
+        assert sorted(rec["perUser"]) == ["u1", "u2", "u3"]
+    # The person left out still sees the plan.
+    assert c.get(RANK, headers=h[3]).json() == ranked
+    db = c.app.state.repo
+    with TestClient(create_app(db.path, db.engine.mode)) as again:
+        assert again.get(POLL, headers=h[0]).json() == c.get(POLL).json()
+        assert again.get(RANK, headers=h[0]).json() == ranked
+
+
+def test_a_budget_nothing_fits_does_not_stop_the_rest(api):
+    c, h = api
+    # Films cost money everywhere, so nothing suits a budget of zero.
+    films = [{"activities": ["movie"], "budgetMax": b} for b in (500, 500, 0, 500)]
+    if c.app.state.repo.engine.mode == "stub":
+        films = [{"activities": ["cafe"], "budgetMax": f["budgetMax"]} for f in films]
+    closed = complete(c, h, films)
+    assert closed["leftOutIds"] == ["u3"]
+    recs = c.get(RANK).json()["recommendations"]
+    assert recs and all("u3" not in r["perUser"] for r in recs)
+
+
+def test_a_later_start_beats_leaving_someone_out(api):
+    c, h = api
+    if c.app.state.repo.engine.mode == "stub":
+        return  # Its places never close.
+    c.post(START, json=DAY).raise_for_status()
+    for i in range(4):
+        # Free from midnight, when nothing is open. The last person has to go by 16:00.
+        answer = {**example_answer(i), "slots": (1 << (32 if i == 3 else 48)) - 1}
+        c.post(ANS, headers=h[i], json={**answer, "durationSlots": 4}).raise_for_status()
+    closed = c.post(CLOSE).json()
+    assert closed["leftOutIds"] == [] and closed["commonSlots"] == [[0, 32]]
+    start, end = closed["planWindow"]
+    assert start > 0 and end == start + 4 <= 32
+    for rec in c.get(RANK).json()["recommendations"]:
+        assert rec["spot"]["opensAt"] <= start and end <= rec["spot"]["closesAt"]
+
+
+def reopen(c, headers=None):
+    return c.post(POLL + "/reopen", headers=headers)
+
+
+def test_organiser_reopens_the_poll(api):
+    c, h = api
+    engine = c.app.state.repo.engine
+    assert c.post(START, json=DAY).status_code == 201
+    assert reopen(c).status_code == 409
+    for i in range(4):
+        c.post(ANS, headers=h[i], json=example_answer(i)).raise_for_status()
+    first = c.post(CLOSE).json()
+    if engine.mode != "stub":
+        c.put(POLL + "/rsvp", json={"status": "going"}).raise_for_status()
+    assert c.post(ANS, headers=h[1], json=example_answer(1)).status_code == 409
+    assert reopen(c, h[1]).status_code == 403
+    assert reopen(c, h[4]).status_code == 403
+    poll = reopen(c).json()
+    assert poll["status"] == "open" and poll["pendingIds"] == []
+    assert poll["plan"] is None and poll["rsvps"] == {} and poll["commonSlots"] == []
+    assert poll["planWindow"] is None and poll["myResponse"]["budgetMax"] == 500
+    assert c.get(RANK).status_code == 409
+    assert c.get("/groups/g1").json()["openPollId"] == "p1"
+    changed = {**example_answer(1), "slots": ((1 << 34) - (1 << 26))}
+    c.post(ANS, headers=h[1], json=changed).raise_for_status()
+    second = c.post(CLOSE).json()
+    assert first["commonSlots"] == [[24, 38]] and second["commonSlots"] == [[26, 34]]
+    if engine.mode != "stub":
+        assert second["plan"]["stops"][0]["startSlot"] >= 26
+
+
+def test_only_one_poll_is_open_after_reopening(api):
+    c, h = api
+    complete(c, h)
+    c.post(START, json=DAY).raise_for_status()
+    assert reopen(c).json()["error"]["code"] == "open_poll_exists"
+    c.post("/polls/p2/cancel").raise_for_status()
+    reopen(c).raise_for_status()
+    assert c.post(START, json=DAY).json()["error"]["code"] == "open_poll_exists"
+
+
+def test_reopening_after_the_organiser_left(api):
+    c, h = api
+    complete(c, h)
+    c.delete("/groups/g1/members/me").raise_for_status()
+    c.post("/groups/g1/members", headers=h[1], json={"username": "ishan"}).raise_for_status()
+    poll = reopen(c, h[1]).json()
+    assert poll["createdBy"] == "u2" and poll["answeredIds"] == ["u2", "u3", "u4"]
+    assert poll["pendingIds"] == ["u5"]
+
+
+def test_older_saves_keep_the_result_they_showed(api):
+    import json
+
+    c, h = api
+    c.post(START, json=WEEK).raise_for_status()
+    one, two, three = WEEK["dates"]
+    answer_all(c, h, [[one, two], [two], [two, three], [one, three]])
+    db = c.app.state.repo
+    c.post(CLOSE).raise_for_status()
+    state = json.loads(db.path.read_text(encoding="utf8"))
+    for row in state["polls"]:
+        del row["outcome"]
+    old = db.path.with_name("old.json")
+    old.write_text(json.dumps(state), encoding="utf8")
+    poll = Repository(old, db.engine.mode).polls["p1"]
+    assert poll.common == [] and poll.fallback["availableCount"] == 3
+    assert poll.leftOut == [] and poll.window is None
+
+
+def test_half_the_group_is_not_a_majority(api):
+    c, h = api
+    c.post(START, json=WEEK).raise_for_status()
+    one, two, three = "2027-01-02", "2027-01-03", "2027-01-04"
+    answer_all(c, h, [[one, two], [two], [three], [one, three]])
+    closed = c.post(CLOSE).json()
     assert closed["commonSlots"] == []
-    assert closed["date"] == two and closed["fallback"]["availableCount"] == 3
+    assert closed["date"] == one and closed["fallback"]["availableCount"] == 2
+    assert closed["leftOutIds"] == [] and closed["planWindow"] is None
     assert c.get(RANK).json()["recommendations"] == []
 
 

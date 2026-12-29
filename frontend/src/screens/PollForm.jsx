@@ -138,7 +138,7 @@ function Form({ poll, group }) {
             <h2 className="step-title">Which days can you make?</h2>
             <p className="muted">
               {creator ? `${creator} offered these days.` : "These days are on offer."} The plan uses the first day that
-              everyone can make.
+              works for everyone, or for most of you if none does.
             </p>
             <div className="chips">
               {poll.dates.map((d) => (
@@ -226,7 +226,7 @@ function Form({ poll, group }) {
               <span>₹0</span>
               <span>₹2000</span>
             </div>
-            <p className="note">The group's lowest budget is the limit, so no spot will cost more than anyone can spend.</p>
+            <p className="note">The lowest budget is the limit. If nothing fits everyone, the plan goes with what suits most of you.</p>
           </>
         )}
       </section>

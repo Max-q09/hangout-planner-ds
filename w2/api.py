@@ -292,6 +292,14 @@ def create_app(path=None, mode=None):
             db.close(p, uid, bool(body and body.withoutPending))
             return db.poll_view(p, uid)
 
+    @app.post("/polls/{pid}/reopen", tags=["Polls"])
+    def reopen(pid: str, uid: str = Depends(current)):
+        db = app.state.repo
+        with db.transaction():
+            p = db.access(pid, uid, closed=True)
+            db.reopen(p, uid)
+            return db.poll_view(p, uid)
+
     @app.post("/polls/{pid}/cancel", tags=["Polls"])
     def cancel(pid: str, uid: str = Depends(current)):
         db = app.state.repo

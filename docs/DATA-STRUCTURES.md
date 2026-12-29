@@ -51,10 +51,11 @@ AND          0  0  1  1  1  1  0  0     everyone is free from slot 24 to 28, 12:
 | Operation | Time |
 | --- | --- |
 | Combine one more person (`and_`) | O(1) |
+| Check someone is free for a whole window (`covers`) | O(1) |
 | Find the shared windows (`free_runs`) | O(48), one scan |
 | Whole poll with n people | O(n) per day offered |
 
-**Where the app uses it:** `w2/availability.py`, when a hangout poll closes. Several separate windows survive an AND. Comparing only start and end times would miss them.
+**Where the app uses it:** `w2/availability.py`, when a hangout poll closes. `agree` slides a window mask across each day, and `covers` says who is free for all of it. If no plan suits everyone, this finds the largest majority without trying every combination of people. Several separate windows survive an AND. Comparing only start and end times would miss them.
 
 ## 3. Graph
 
@@ -86,6 +87,7 @@ A binary heap in an array. The children of index `i` are at `2i + 1` and `2i + 2
 
 - `planner/routing.py`: Dijkstra's frontier. The next node to settle is always the root.
 - `planner/recommend.py`: the three best places out of all that fit.
+- `w2/availability.py`, `agree`: the groups a plan could suit, largest first, until one has a place that fits.
 - `w2/messaging.py`, `search`: the newest matches across all your chats, without sorting every match.
 
 ## 5. Doubly linked list
@@ -107,7 +109,7 @@ Each node points both ways, with a sentinel node at each end, so inserting and r
 
 1. A message arrives. Its token is looked up in a **hash map**, and the message is appended to the chat's **linked list**.
 2. Someone taps **Plan**. Each answer stores a **bitmask** of free half-hours in a **hash map** keyed by person, so changing an answer replaces the old one.
-3. The poll closes. ANDing the **bitmasks** gives the shared window.
+3. The poll closes. ANDing the **bitmasks** gives the shared window. If nothing suits everyone, a **min-heap** hands over smaller groups, largest first, down to a bare majority.
 4. Dijkstra runs over the city **graph** from each home, using the **min-heap** as its frontier.
 5. **TopK** keeps the three best places.
 6. The stops go into another **linked list**, which friends can reorder by dragging.

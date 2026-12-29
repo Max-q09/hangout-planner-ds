@@ -7,7 +7,7 @@ const COPY = {
   open_poll_exists: "This group already has an open poll.",
   missing_responses: "Everyone has to answer before the poll can close.",
   poll_closed: "This poll has already closed.",
-  poll_not_closed: "This poll is still open.",
+  poll_not_closed: "This poll is open, so answers can still change.",
   unauthorized: "This phone's sign-in isn't recognised by the planner any more. Sign in again.",
   storage_unavailable: "The planner couldn't save that. Try again.",
   no_recommendation: "No spot fits everyone's answers, so there's no itinerary.",

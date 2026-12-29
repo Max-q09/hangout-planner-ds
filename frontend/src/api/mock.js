@@ -65,27 +65,55 @@ function shortest(from, to) {
   return { minutes: dist[to], costRs: cost, path };
 }
 
-// Mirrors the server: the first day everyone can make with a shared run as long as the
-// shortest length anyone asked for. Otherwise the half-hour most people are free.
+// Mirrors the server: the plan that suits the most people, never half or fewer. Then the
+// earliest day and start.
+function agree(responses, dates) {
+  const all = Object.entries(responses);
+  const asked = all.map(([, r]) => r.durationSlots).filter(Boolean);
+  const duration = asked.length ? Math.min(...asked) : null;
+  const length = duration ?? 4;
+  const groups = [];
+  dates.forEach((day, d) => {
+    for (let start = 0; start + length <= 48; start++) {
+      const need = ((1n << BigInt(length)) - 1n) << BigInt(start);
+      const free = all.filter(([, r]) => (r.days ?? dates).includes(day) && (BigInt(r.slots) & need) === need);
+      for (const limit of new Set(free.map(([, r]) => r.budgetMax))) {
+        const group = free.filter(([, r]) => r.budgetMax >= limit);
+        if (2 * group.length > all.length) groups.push({ day, d, start, group });
+      }
+    }
+  });
+  groups.sort((a, b) => b.group.length - a.group.length || a.d - b.d || a.start - b.start);
+  for (const { day, start, group } of groups) {
+    const mask = group.reduce((m, [, r]) => m & BigInt(r.slots), (1n << 48n) - 1n);
+    const runs = runsOf(mask, length);
+    const planWindow = [start, duration ? start + duration : runs.find(([a, b]) => a <= start && start < b)[1]];
+    const kept = group.map(([u]) => u);
+    const leftOutIds = Object.keys(responses).filter((u) => !kept.includes(u)).sort();
+    if (candidates(group, planWindow).length) return { date: day, commonSlots: runs, planWindow, leftOutIds, duration, fallback: null };
+  }
+  return null;
+}
+function runsOf(mask, length) {
+  const out = [];
+  let start = null;
+  for (let i = 0; i <= 48; i++) {
+    const on = i < 48 && (mask >> BigInt(i)) & 1n;
+    if (on && start === null) start = i;
+    if (!on && start !== null) {
+      if (i - start >= length) out.push([start, i]);
+      start = null;
+    }
+  }
+  return out;
+}
+
+// Why there's no plan: what everyone shares, or the half-hour most people are free.
 function common(responses, dates) {
   const all = Object.values(responses);
   const asked = all.map((r) => r.durationSlots).filter(Boolean);
   const duration = asked.length ? Math.min(...asked) : null;
-  const runsFor = (rs) => {
-    let mask = (1n << 48n) - 1n;
-    for (const r of rs) mask &= BigInt(r.slots);
-    const out = [];
-    let start = null;
-    for (let i = 0; i <= 48; i++) {
-      const on = i < 48 && (mask >> BigInt(i)) & 1n;
-      if (on && start === null) start = i;
-      if (!on && start !== null) {
-        if (i - start >= (duration ?? 4)) out.push([start, i]);
-        start = null;
-      }
-    }
-    return out;
-  };
+  const runsFor = (rs) => runsOf(rs.reduce((m, r) => m & BigInt(r.slots), (1n << 48n) - 1n), duration ?? 4);
   const daysOf = (r) => r.days ?? dates;
   for (const day of dates) {
     const here = all.filter((r) => daysOf(r).includes(day));
@@ -109,16 +137,20 @@ function common(responses, dates) {
   };
 }
 // The part of a shared run the plan uses.
-const planned = (poll) => poll.commonSlots.map(([a, b]) => [a, poll.duration ? Math.min(b, a + poll.duration) : b]);
+const planned = (poll) => poll.planWindow ? [poll.planWindow] : poll.commonSlots.map(([a, b]) => [a, poll.duration ? Math.min(b, a + poll.duration) : b]);
+
+function candidates(rs, [ws, we]) {
+  const cap = Math.min(...rs.map(([, r]) => r.budgetMax));
+  const tags = new Set(rs.flatMap(([, r]) => r.activities));
+  return city.spots.filter((s) => s.tags.some((t) => tags.has(t)) && s.priceLevel <= cap && s.opensAt <= ws && s.closesAt >= we);
+}
 
 function rank(poll) {
-  const rs = Object.entries(poll.responses);
+  const rs = Object.entries(poll.responses).filter(([u]) => !poll.leftOutIds?.includes(u));
   if (!poll.commonSlots.length) return { recommendations: [], diagnostics: { reason: "no_common_window" } };
   const [ws, we] = planned(poll)[0];
   const minBudget = Math.min(...rs.map(([, r]) => r.budgetMax));
-  const tags = new Set(rs.flatMap(([, r]) => r.activities));
-  const scored = city.spots
-    .filter((s) => s.tags.some((t) => tags.has(t)) && s.priceLevel <= minBudget && s.opensAt <= ws && s.closesAt >= we)
+  const scored = candidates(rs, [ws, we])
     .map((s) => {
       const perUser = {};
       for (const [uid, r] of rs) perUser[uid] = shortest(r.homeNodeId, s.nodeId);
@@ -127,7 +159,11 @@ function rank(poll) {
       const fit = minBudget ? 1 - s.priceLevel / minBudget : 1;
       const max = Math.max(...mins);
       const spread = max - Math.min(...mins);
-      const score = 3 * share + fit - 2 * (max / 60) - spread / 60;
+      const fares = Object.values(perUser).map((p) => p.costRs);
+      const fare = Math.max(...fares);
+      const gap = fare - Math.min(...fares);
+      // As on the server, a ₹20 fare weighs the same as an hour's travel.
+      const score = 3 * share + fit - 2 * (max / 60) - spread / 60 - fare / 20 - 2 * (gap / 20);
       return { spotId: s.id, score: Math.round(score * 100) / 100, perUser, window: [ws, we], spot: s };
     })
     .sort((a, b) => b.score - a.score)
@@ -319,6 +355,8 @@ export function mockApi(token = "") {
       answeredIds: Object.keys(p.responses).sort(),
       pendingIds: p.status === "open" ? g.memberIds.filter((m) => !p.responses[m]).sort() : [],
       skippedIds: p.skippedIds ?? [],
+      leftOutIds: p.leftOutIds ?? [],
+      planWindow: p.planWindow ?? null,
       rsvps: p.rsvps ?? {},
       plan: db.itineraries[p.id] ?? null,
       editorId: p.createdBy,
@@ -621,13 +659,32 @@ export function mockApi(token = "") {
         const g = db.groups.find((x) => x.id === p.groupId);
         const waiting = g.memberIds.filter((m) => !p.responses[m]);
         if (waiting.length && !withoutPending) throw fail(409, "missing_responses", "Waiting for every member");
-        const { date, common: c, fallback, duration } = common(p.responses, p.dates);
-        Object.assign(p, { date, duration, commonSlots: c, fallback, status: "closed", skippedIds: waiting });
-        const it = c.length ? itinerary(p) : null;
+        const found = agree(p.responses, p.dates);
+        if (found) Object.assign(p, found);
+        else {
+          const { date, common: c, fallback, duration } = common(p.responses, p.dates);
+          Object.assign(p, { date, duration, commonSlots: c, fallback });
+        }
+        Object.assign(p, { status: "closed", skippedIds: waiting });
+        const it = found ? itinerary(p) : null;
         if (it) db.itineraries[p.id] = it;
         const m = post(g, user.id, { kind: "plan", pollId: p.id });
         tellPoll(db, p, user.id);
         tellMessage(db, g, m, user.id);
+      }),
+    reopen: (pid) =>
+      changePoll(pid, (p, db, user) => {
+        if (p.createdBy !== user.id) throw fail(403, "forbidden", "Only the organiser can reopen this poll");
+        if (p.status !== "closed") throw fail(409, "poll_not_closed", "Close the poll first");
+        if (db.polls.some((x) => x.groupId === p.groupId && x.status === "open"))
+          throw fail(409, "open_poll_exists", "One open poll per group");
+        Object.assign(p, {
+          status: "open", date: p.dates[0], commonSlots: [], planWindow: null, fallback: null, duration: null,
+          skippedIds: [], leftOutIds: [], rsvps: {}, startedAt: Date.now(),
+        });
+        delete db.itineraries[pid];
+        const g = db.groups.find((x) => x.id === p.groupId);
+        tellMessage(db, g, note(g, user.id, `${user.username} reopened the poll so answers can change`), user.id);
       }),
     cancel: (pid) =>
       changePoll(pid, (p) => {

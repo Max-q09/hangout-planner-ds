@@ -1,10 +1,11 @@
 import random
+from itertools import combinations
 from types import SimpleNamespace
 
 import pytest
 
 from structures import HashMap, HashSet, Slots
-from w2.availability import availability
+from w2.availability import agree, availability
 from w2.chat_history import ChatHistory
 
 
@@ -110,3 +111,51 @@ def test_61_messages():
     assert h.page(0) == ([], None)
     with pytest.raises(KeyError):
         h.page(999)
+
+
+def test_agree_finds_the_largest_group():
+    """Compare with trying every group of people at every time."""
+    rng = random.Random(11)
+    dates = ["2027-01-02", "2027-01-03"]
+    # (activity, price, opens, closes)
+    places = [("cafe", 100, 20, 30), ("movie", 300, 26, 40), ("park", 0, 12, 24)]
+
+    def fits(answers, window):
+        cap = min(r.budgetMax for r in answers.values())
+        tags = [t for r in answers.values() for t in r.activities]
+        return any(
+            tag in tags and price <= cap and opens <= window[0] and window[1] <= closes
+            for tag, price, opens, closes in places
+        )
+
+    planned = 0
+    for _ in range(300):
+        people = {}
+        for i in range(rng.randint(1, 5)):
+            start = rng.randint(10, 30)
+            people[f"u{i}"] = SimpleNamespace(
+                slots=(1 << min(48, start + rng.randint(6, 18))) - (1 << start),
+                budgetMax=rng.choice([0, 100, 400]),
+                activities=[rng.choice(["cafe", "movie", "park"])],
+                days=rng.choice([None, dates[:1], dates[1:]]),
+                durationSlots=4,
+            )
+        sizes = [
+            size
+            for size in range(len(people) // 2 + 1, len(people) + 1)
+            for group in combinations(people, size)
+            for day in dates
+            for start in range(45)
+            if all(
+                (people[u].days is None or day in people[u].days)
+                and (people[u].slots >> start) & 15 == 15
+                for u in group
+            )
+            and fits({u: people[u] for u in group}, (start, start + 4))
+        ]
+        found = agree(people, dates, fits)
+        assert (found is None) == (not sizes)
+        if found:
+            planned += 1
+            assert len(people) - len(found[3]) == max(sizes)
+    assert 60 < planned < 300

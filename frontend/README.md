@@ -14,8 +14,9 @@ A messenger for phones and laptops with hangout planning built into each chat. I
    - Someone taps **Plan** and starts a poll by ticking the days that could work, and everyone answers: days they can make, how long to hang out, free time, activities and budget.
    - The poll's creator taps **Close and plan**, or **Plan without waiting** if someone hasn't answered.
    - The plan appears in the chat, and everyone says if they're going.
+   - To change answers after that, the creator opens the plan and taps **Let people change answers**.
 
-For results, the answers need a free stretch in common on one of the offered days that is as long as the shortest length anyone picked (at least two hours), and budgets that a spot can fit.
+For results, more than half of the people who answered need a free stretch in common on one of the offered days that is as long as the shortest length anyone picked (at least two hours), and budgets that a spot can fit. The app plans for everyone if it can, and otherwise for the largest majority.
 
 Demo data is saved in `w2/local/demo.json`, with photos and files in `w2/local/demo-media/`. Delete both while the API is stopped to start again with nobody signed up.
 
