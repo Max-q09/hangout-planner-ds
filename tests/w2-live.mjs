@@ -23,7 +23,12 @@ await assert.rejects(phone.me(),e=>e.code==="unauthorized");
 const api = users.map(u=>plannerApi(base,u.token));
 const host = api[0];
 const g = (await host.create("Bengaluru weekend")).id;
-for(const u of users.slice(1)) await host.add(g,u.username);
+for(const [i,u] of users.entries()) {
+  if (!i) continue;
+  assert.equal((await host.ask(u.username,g)).chat,null);
+  await api[i].acceptAsk((await api[i].asks())[0].id);
+}
+assert.equal((await host.asks()).length,0);
 assert.equal((await host.group(g)).members.length,4);
 assert.equal((await api[1].groups())[0].id,g);
 assert.equal((await host.me()).id,users[0].id);
@@ -53,6 +58,8 @@ for (const rec of recommendations) {
     assert.deepEqual(route.path,rec.perUser[u.id].path);
   }
 }
+for(const f of api.slice(0,3)) await f.votePlan(p,0);
+assert.equal((await host.status(p)).chosen,0);
 if (!map.stub) {
 const plan=await host.itinerary(p);
 const first=plan.stops[0].spotId;

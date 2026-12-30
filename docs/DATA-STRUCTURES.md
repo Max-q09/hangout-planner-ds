@@ -4,10 +4,10 @@ The app is a group messenger where friends plan hangouts. Five data structures, 
 
 | # | File | Classes | Main jobs in the app |
 | --- | --- | --- | --- |
-| 1 | [`hash_map.py`](../structures/hash_map.py) | `HashMap`, `HashSet` | Users, usernames, password hashes, sign-in tokens, chats, members, reactions, votes, receipts, live connections |
+| 1 | [`hash_map.py`](../structures/hash_map.py) | `HashMap`, `HashSet` | Users, usernames, password hashes, sign-in tokens, chats, invites, members, reactions, votes, receipts, live connections |
 | 2 | [`bitmask.py`](../structures/bitmask.py) | `Slots` | Each person's free time, and the time everyone shares |
 | 3 | [`graph.py`](../structures/graph.py) | `Graph`, `Arc` | The city: homes, places, roads, buses and metro |
-| 4 | [`min_heap.py`](../structures/min_heap.py) | `MinHeap`, `TopK` | Shortest routes, the best three places, newest search results |
+| 4 | [`min_heap.py`](../structures/min_heap.py) | `MinHeap`, `TopK` | Shortest routes, the best three places, counting plan votes, newest search results |
 | 5 | [`linked_list.py`](../structures/linked_list.py) | `DoublyLinkedList` | Chat messages, and the stops of a plan |
 
 Python lists are the only library container inside these files, and they are used as plain arrays. [`tests/test_structures_are_ours.py`](../tests/test_structures_are_ours.py) fails if one of the files uses `dict`, `set`, `deque` or `heapq`.
@@ -28,6 +28,8 @@ An array of buckets, where each bucket is the head of a singly linked chain. `pu
 | --- | --- | --- |
 | Knowing who sent a request | token → user | `w2/repository.py` |
 | Refusing a taken username, and finding the account at sign-in | username → user | `w2/repository.py` |
+| Invites waiting for an answer | invite ID → invite, user or group ID → set of invite IDs | `w2/asks.py` |
+| Votes between plans | user ID → plan, plan → count | `w2/voting.py` |
 | Checking a password, and pausing after wrong guesses | user ID → password hash, user ID → wrong guesses | `w2/api.py`, `w2/passwords.py` |
 | Opening a chat | chat ID → chat | `w2/repository.py` |
 | Showing your chat list | user ID → set of chat IDs, so other chats are never scanned | `w2/messaging.py` |
@@ -55,7 +57,7 @@ AND          0  0  1  1  1  1  0  0     everyone is free from slot 24 to 28, 12:
 | Find the shared windows (`free_runs`) | O(48), one scan |
 | Whole poll with n people | O(n) per day offered |
 
-**Where the app uses it:** `w2/availability.py`, when a hangout poll closes. `agree` slides a window mask across each day, and `covers` says who is free for all of it. If no plan suits everyone, this finds the largest majority without trying every combination of people. Several separate windows survive an AND. Comparing only start and end times would miss them.
+**Where the app uses it:** `w2/availability.py`, when a hangout poll closes. `good_times` slides a window mask across each day, and `covers` says who is free for all of it. If no plan suits everyone, this finds the largest majority without trying every combination of people. Several separate windows survive an AND. Comparing only start and end times would miss them.
 
 ## 3. Graph
 
@@ -87,7 +89,8 @@ A binary heap in an array. The children of index `i` are at `2i + 1` and `2i + 2
 
 - `planner/routing.py`: Dijkstra's frontier. The next node to settle is always the root.
 - `planner/recommend.py`: the three best places out of all that fit.
-- `w2/availability.py`, `agree`: the groups a plan could suit, largest first, until one has a place that fits.
+- `w2/availability.py`, `good_times`: the groups a plan could suit, largest first, to find times with a place that fits.
+- `w2/voting.py`, `leaders`: the plan with the most votes, and any that tie with it.
 - `w2/messaging.py`, `search`: the newest matches across all your chats, without sorting every match.
 
 ## 5. Doubly linked list
@@ -113,7 +116,8 @@ Each node points both ways, with a sentinel node at each end, so inserting and r
 4. Dijkstra runs over the city **graph** from each home, using the **min-heap** as its frontier.
 5. **TopK** keeps the three best places.
 6. The stops go into another **linked list**, which friends can reorder by dragging.
-7. The plan is posted in the chat, and the **hash map** of open connections says which phones to update.
+7. Up to three plans are posted. Votes are counted in a **hash map** and ranked by a **min-heap**, and the winner becomes the plan.
+8. The plan is posted in the chat, and the **hash map** of open connections says which phones to update.
 
 ## Likely questions
 

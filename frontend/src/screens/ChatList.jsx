@@ -4,12 +4,12 @@ import { useChats } from "../lib/store.js";
 import { go } from "../lib/router.js";
 import { explain } from "../lib/errors.js";
 import { listTime, preview } from "../lib/format.js";
-import { Avatar, ChatAvatar } from "../components/Avatar.jsx";
+import { ChatAvatar } from "../components/Avatar.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Ticks } from "../components/Message.jsx";
-import { PeoplePicker, SearchField, useSearch } from "../components/Pickers.jsx";
+import { InviteRows, NewChat } from "../components/Invites.jsx";
+import { SearchField, useSearch } from "../components/Pickers.jsx";
 import { MenuItem, Popover, usePress } from "../components/Popover.jsx";
-import { Sheet } from "../components/Sheet.jsx";
 import { Empty, ErrorNote, Loading } from "../components/States.jsx";
 
 const FILTERS = [
@@ -23,7 +23,7 @@ const latest = (c) => c.lastMessage?.sentAt ?? "";
 
 export default function ChatList({ current }) {
   const { api, session, store, notify } = useApp();
-  const { chats, polls, loaded, error, status, typing } = useChats(store);
+  const { chats, polls, asks, loaded, error, status, typing } = useChats(store);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [archive, setArchive] = useState(false);
@@ -31,7 +31,7 @@ export default function ChatList({ current }) {
   const [menu, setMenu] = useState(null);
   const me = session.user.id;
   const query = q.trim();
-  const found = useSearch((x) => Promise.all([api.search(x), api.people(x)]), query, query.length > 1);
+  const found = useSearch((x) => api.search(x), query, query.length > 1);
 
   const all = useMemo(
     () => [...chats.values()].sort((a, b) => b.pinned - a.pinned || latest(b).localeCompare(latest(a))),
@@ -50,20 +50,7 @@ export default function ChatList({ current }) {
       notify(explain(e));
     }
   }
-  async function message(person) {
-    try {
-      const chat = await api.direct(person.id);
-      store.receive({ type: "chat", chat });
-      setCreating(false);
-      setQ("");
-      go(`/g/${chat.id}`);
-    } catch (e) {
-      notify(explain(e));
-    }
-  }
-
-  const [messages, people] = found.list?.length ? found.list : [[], []];
-  const strangers = (people ?? []).filter((p) => !all.some((c) => c.peerId === p.id));
+  const messages = found.list ?? [];
 
   return (
     <div className="screen list-screen">
@@ -77,7 +64,7 @@ export default function ChatList({ current }) {
         </button>
       </header>
       <div className="list-tools">
-        <SearchField value={q} onChange={setQ} label="Search chats, people and messages" />
+        <SearchField value={q} onChange={setQ} label="Search chats and messages" />
         {!query && !archive && all.length > 4 && (
           <div className="chips small">
             {FILTERS.map(([key, label]) => (
@@ -101,6 +88,7 @@ export default function ChatList({ current }) {
             <Icon name="archive" size={19} /> Archived <span className="num">{archived.length}</span>
           </button>
         )}
+        {!archive && !query && <InviteRows asks={asks} me={me} />}
         {query && shown.length > 0 && <h2 className="list-head">Chats</h2>}
         <ul className="chat-list">
           {shown.map((c) => (
@@ -115,7 +103,7 @@ export default function ChatList({ current }) {
             />
           ))}
         </ul>
-        {loaded && !query && shown.length === 0 && (
+        {loaded && !query && shown.length === 0 && !(asks.length && !all.length) && (
           <Empty
             title={all.length ? (archive ? "Nothing archived" : "Nothing here") : "No chats yet"}
             action={
@@ -126,28 +114,14 @@ export default function ChatList({ current }) {
               )
             }
           >
-            {all.length ? "Chats show up here when they match." : "Message a friend, or make a group and plan something together."}
+            {all.length ? "Chats show up here when they match." : "Invite a friend by username, or make a group and plan something together."}
           </Empty>
         )}
         {query && (
           <>
-            {strangers.length > 0 && <h2 className="list-head">People</h2>}
-            <ul className="chat-list">
-              {strangers.map((p) => (
-                <li key={p.id}>
-                  <button className="chat-row" onClick={() => message(p)}>
-                    <Avatar id={p.id} name={p.username} photoId={p.photoId} />
-                    <span className="chat-text">
-                      <strong>{p.username}</strong>
-                      <span>{p.about || "Send a message"}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
             <MessageHits list={messages} />
             <ErrorNote error={found.error} compact />
-            {found.list && !found.error && !shown.length && !strangers.length && !messages.length && (
+            {found.list && !found.error && !shown.length && !messages.length && (
               <Empty title="No results">Nothing matches “{query}”.</Empty>
             )}
           </>
@@ -180,7 +154,7 @@ export default function ChatList({ current }) {
           </>
         )}
       </Popover>
-      <NewChat open={creating} onClose={() => setCreating(false)} onMessage={message} />
+      <NewChat open={creating} onClose={() => setCreating(false)} />
     </div>
   );
 }
@@ -246,68 +220,5 @@ export function MessageHits({ list }) {
         ))}
       </ul>
     </>
-  );
-}
-
-function NewChat({ open, onClose, onMessage }) {
-  const { api, store } = useApp();
-  const [group, setGroup] = useState(false);
-  const [name, setName] = useState("");
-  const [picked, setPicked] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const close = () => {
-    onClose();
-    setGroup(false);
-    setName("");
-    setPicked([]);
-    setError(null);
-  };
-  async function create(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      let chat = await api.create(name.trim());
-      for (const p of picked) chat = await api.add(chat.id, p.username);
-      store.receive({ type: "chat", chat });
-      close();
-      go(`/g/${chat.id}`);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Sheet open={open} onClose={close} title={group ? "New group" : "New chat"}>
-      {group ? (
-        <form className="sheet-form" onSubmit={create}>
-          <label className="field">
-            <span>Group name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Saturday crew" />
-          </label>
-          <div className="field">
-            <span>Add friends</span>
-            <PeoplePicker
-              open={open}
-              picked={picked}
-              onToggle={(p) => setPicked((cur) => (cur.some((x) => x.id === p.id) ? cur.filter((x) => x.id !== p.id) : [...cur, p]))}
-            />
-          </div>
-          <ErrorNote error={error} compact />
-          <button className="btn primary wide sticky" disabled={!name.trim() || busy}>
-            {busy ? "Creating…" : "Create group"}
-          </button>
-        </form>
-      ) : (
-        <div className="sheet-form">
-          <button className="btn ghost wide" onClick={() => setGroup(true)}>
-            <Icon name="people" size={20} /> New group
-          </button>
-          <PeoplePicker open={open} onPick={onMessage} />
-        </div>
-      )}
-    </Sheet>
   );
 }

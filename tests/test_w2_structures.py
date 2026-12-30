@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from structures import HashMap, HashSet, Slots
-from w2.availability import agree, availability
+from w2.availability import availability, good_times
 from w2.chat_history import ChatHistory
 
 
@@ -153,9 +153,13 @@ def test_agree_finds_the_largest_group():
             )
             and fits({u: people[u] for u in group}, (start, start + 4))
         ]
-        found = agree(people, dates, fits)
-        assert (found is None) == (not sizes)
-        if found:
-            planned += 1
-            assert len(people) - len(found[3]) == max(sizes)
+        found = good_times(people, dates, fits, 3)
+        assert bool(found) == bool(sizes)
+        planned += bool(found)
+        for day, _, window, out, _ in found:
+            assert len(people) - len(out) == max(sizes)
+            assert fits({u: r for u, r in people.items() if u not in out}, window)
+        spans = [(day, *window) for day, _, window, _, _ in found]
+        for (d1, s1, e1), (d2, s2, e2) in combinations(spans, 2):
+            assert d1 != d2 or e1 <= s2 or e2 <= s1
     assert 60 < planned < 300

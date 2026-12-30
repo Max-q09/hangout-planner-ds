@@ -66,8 +66,8 @@ export function StartHangout({ open, onClose, gid }) {
             ))}
           </div>
           <small>
-            Offer up to {MAX_DAYS} days. Everyone says which they can make and how long to hang out. The plan uses the
-            first day that suits everyone who answers, or most of them if none does.
+            Offer up to {MAX_DAYS} days. Everyone says which they can make and how long to hang out. Then you all
+            vote on up to three plans that suit everyone who answered, or most of you if none does.
           </small>
         </div>
         <ErrorNote error={error} compact />

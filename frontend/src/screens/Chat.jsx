@@ -9,6 +9,7 @@ import { dayList, dayName, daysAgo, lastSeen, lineColour, names, progress, short
 import { Avatar, ChatAvatar } from "../components/Avatar.jsx";
 import { CityMap } from "../components/CityMap.jsx";
 import { Composer, EmojiGrid } from "../components/Composer.jsx";
+import { needsVote } from "../components/PlanVote.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Message } from "../components/Message.jsx";
 import { ForwardSheet } from "../components/Pickers.jsx";
@@ -116,7 +117,7 @@ function Subtitle({ chat, typing, status }) {
 function HangoutBanner({ chat, polls, onJump }) {
   const { session, spotsById } = useApp();
   const poll = [...polls.values()]
-    .filter((p) => p.groupId === chat.id && (p.status === "open" || (p.plan && p.date >= todayIso())))
+    .filter((p) => p.groupId === chat.id && (p.status === "open" || p.voting || (p.plan && p.date >= todayIso())))
     .sort((a, b) => (b.status === "open") - (a.status === "open") || Number(b.id.slice(1)) - Number(a.id.slice(1)))[0];
   if (!poll) return null;
   if (poll.status === "open") {
@@ -132,6 +133,23 @@ function HangoutBanner({ chat, polls, onJump }) {
         </span>
         <button className={`btn small ${answered ? "ghost" : "primary"}`} onClick={() => go(answered ? `/p/${poll.id}` : `/p/${poll.id}/answer`)}>
           {answered ? "See answers" : "Answer"}
+        </button>
+      </div>
+    );
+  }
+  if (poll.voting) {
+    const mine = needsVote(poll, session.user.id);
+    return (
+      <div className="hangout-banner">
+        <Icon name="route" size={20} />
+        <span>
+          <strong>Choose a plan</strong>
+          <small>
+            {Object.keys(poll.votes).length} of {poll.voterIds.length} voted
+          </small>
+        </span>
+        <button className={`btn small ${mine ? "primary" : "ghost"}`} onClick={() => go(`/p/${poll.id}/results`)}>
+          {mine ? "Vote" : "See votes"}
         </button>
       </div>
     );
@@ -287,7 +305,8 @@ function Thread({ chat, thread, focus, setMode, jumpRef }) {
     [jump, setMode, store],
   );
 
-  // A reopened poll can be planned twice. Only its newest plan is shown in full.
+  // A poll has one card for the vote and one for the result, and more if it is reopened.
+  // Only the newest is shown in full.
   const plans = new Map(list.filter((m) => m.kind === "plan").map((m) => [m.pollId, m.id]));
 
   async function forwardTo(message, chats) {

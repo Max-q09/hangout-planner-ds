@@ -31,7 +31,7 @@ else if (recommendations.length) console.log(await api.itinerary(poll.id));
 else console.log(diagnostics.reason, status.fallback);
 ```
 
-The example is for a new one-member group. For a group of friends, call api.add(group.id, username) for each registered friend before starting. Each person submits from their own client. Check pendingIds before the creator closes. The included live test illustrates this with four independent accounts.
+The example is for a new one-member group. With a single plan the poll is final at once. With several, api.votePlan(poll.id, 0) votes for the first. For a group of friends, call api.ask(username, group.id) for each registered friend, who accepts with api.acceptAsk(id), before starting. Each person submits from their own client. Check pendingIds before the creator closes. The included live test illustrates this with four independent accounts.
 
 ## Routes
 
@@ -50,7 +50,6 @@ Send JSON. Protected routes require `Authorization: Bearer <token>`. Public rout
 | POST /groups | name | New group including creator (201) |
 | GET /groups | — | Current user's groups |
 | GET /groups/{gid} | — | id, name, createdBy, memberIds, members, openPollId |
-| POST /groups/{gid}/members | username | Updated group |
 | DELETE /groups/{gid}/members/me | — | Empty success (204) |
 | POST /groups/{gid}/messages | See [Messages](#messages) | Message with server ID, senderId and UTC sentAt (201) |
 | GET /groups/{gid}/messages | Optional before=messageId | messages in chronological order, nextBefore or null |
@@ -60,6 +59,8 @@ Send JSON. Protected routes require `Authorization: Bearer <token>`. Public rout
 | POST /polls/{pid}/responses | slots, activities, budgetMax, optional homeNodeId, `days` (subset of the poll's dates, default all) and `durationSlots` (4 to 16 half-hours, default none) | Updated poll, overwrites own previous answer |
 | POST /polls/{pid}/close | Optional `withoutPending: true` | Creator only. Needs every current member's answer unless `withoutPending` is true. Those left out appear in `skippedIds` |
 | POST /polls/{pid}/reopen | — | Organiser (`editorId`) only, on a closed poll. Keeps the answers so people can change them, and drops the plan and replies. 409 `open_poll_exists` if another poll is open |
+| PUT /polls/{pid}/vote | option: position in `options`, or null | Your vote for a plan. 409 `vote_over` once the plan is final |
+| POST /polls/{pid}/finalize | Optional option, to break a tie | Organiser only. Ends the vote with the leading plan. 409 `no_votes`, `tied_vote` or `not_leading` |
 | POST /polls/{pid}/cancel | — | Poll creator or group admin. Drops the answers |
 | PUT /polls/{pid}/rsvp | status: going, maybe or no | Updated poll with `rsvps` by user ID |
 | GET /hangouts | — | Polls from all your chats, each with its `plan` and `groupName` |
@@ -74,6 +75,7 @@ Send JSON. Protected routes require `Authorization: Bearer <token>`. Public rout
 - The six tags are cafe, movie, park, gaming, food and shopping. Pick at least one. A zero mask means unavailable. Zero rupees permits free spots. Budget is per person per spot, with fare shown separately.
 - For chat, open one live connection with `const stop = api.connect(onEvent, onStatus)`, described under [Live updates](#live-updates). `api.watchChat` still polls one chat every three seconds for simple clients. Merge messages by ID, preserve older pages and render text as text. Fetch older messages with api.messages(gid, nextBefore).
 - Poll status includes answeredIds, pendingIds, createdBy, editorId, myResponse, status, commonSlots, fallback and timeZone. A new member joins the open poll. Leaving withdraws the open answer. If the poll creator leaves, control transfers. Closed answers stay frozen unless the organiser reopens the poll. Only current members who participated may see those results.
+- Closing drafts up to three plans in `options`: other days first, then other hours, then other places. Each has date, window, spotId, stops, trips, leftOutIds, commonSlots and durationSlots, and all suit the same number of people. While `voting` is true, `votes` maps user IDs to positions, `voterIds` lists who can vote, and `plan` is null. RSVPs and itineraries answer 409 `still_voting`. The vote ends when more than half of the voters pick one plan, when everyone has voted and one plan leads, or when the organiser finalizes. `chosen` is then the winning position. If there is only one plan, it is chosen at once.
 - Common windows need four consecutive half-hours. If no majority has one, fallback gives startSlot, endSlot and availableCount for the earliest best half-hour, or null if nobody is free. No recommendations are generated from a partial slot.
 - Each recommendation has rank, spotId, spot, score and perUser keyed by user ID. Fares count as much as travel time in the score: the highest fare and, with double weight, the gap between the highest and lowest. The alternate engine still ranks without fares. Connect each path's **node IDs** on the map. Spot IDs belong to a separate namespace. Each path includes the source and destination. Results can contain fewer than three entries when filters are tight.
 - The itinerary begins at W3's highest-ranked suggestion. Each stop provides spotId, startSlot and endSlot. Show W3 warnings if present. Use the actual stop IDs for edits. Move to the end by setting beforeSpotId to null. A batch succeeds together or rolls back.
@@ -112,7 +114,10 @@ A message's `kind` is text, image, audio, file, spot, poll, hangout, plan or sys
 | GET /users | `q=di` | People whose username matches |
 | PATCH /users/me | about, photoId, homeNodeId | Your profile |
 | GET /users/{uid}/common-groups | — | Groups you are both in |
-| POST /chats/direct | userId | The one-to-one chat, created if needed |
+| POST /asks | username, optional groupId | Invites them to chat, or to the group. `chat` is set when a chat between you is already open, or they had invited you too. 409 already_invited or duplicate_member |
+| GET /asks | — | Invites you sent or received that nobody has answered: id, fromId, fromName, toId, toName, groupId, groupName, sentAt |
+| POST /asks/{id}/accept | — | The chat you joined. Only the person invited can accept |
+| DELETE /asks/{id} | — | Declines an invite, or takes back one you sent (204) |
 | PATCH /groups/{gid} | name, description, photoId | Admins only |
 | DELETE /groups/{gid}/members/{uid} | — | Admins only |
 | PUT /groups/{gid}/admins/{uid} | admin | Admins only. A group keeps at least one admin |
@@ -123,7 +128,7 @@ A message's `kind` is text, image, audio, file, spot, poll, hangout, plan or sys
 | POST /groups/{gid}/clear | — | Clears the chat for you only |
 | POST /groups/{gid}/typing | — | Tells the others you are typing |
 
-A chat also carries `kind` (group or direct), `lastMessage`, `unread`, and `receipts` by user ID with the last `read` and `delivered` message numbers. Compare them with a message's `seq` to draw the ticks.
+A group's `invited` lists people who haven't accepted yet. A chat also carries `kind` (group or direct), `lastMessage`, `unread`, and `receipts` by user ID with the last `read` and `delivered` message numbers. Compare them with a message's `seq` to draw the ticks.
 
 ## Live updates
 
@@ -138,6 +143,7 @@ A chat also carries `kind` (group or direct), `lastMessage`, `unread`, and `rece
 | receipt | `groupId`, `userId`, `receipt` |
 | typing | `groupId`, `userId` |
 | person | `person`, with online and lastSeen |
+| asks | `asks`, every open invite you sent or received |
 | hangout | `poll` |
 
 Events are sent only after the change has been saved.

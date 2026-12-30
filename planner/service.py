@@ -261,27 +261,46 @@ class Planner:
             if not recs:
                 raise ConflictError("no feasible spot recommendation", code="no_recommendation")
 
-            top_id = recs[0]["spotId"]
-            pool = [top_id] + [i for i in itinerary_candidates(self.city, responses) if i != top_id]
-            members = sorted(responses.keys())
-            homes = [
-                responses[u]["homeNodeId"] if isinstance(responses[u], Mapping) else responses[u].homeNodeId
-                for u in members
-            ]
-            acts = {
-                t
-                for u in members
-                for t in (
-                    responses[u]["activities"] if isinstance(responses[u], Mapping) else responses[u].activities
-                )
-            }
-            dll, itin = build_itinerary_for_city(
-                self.city, self.cache, pool, common, homes, activities=acts
+            return self._create_itinerary(poll_id, responses, common, recs[0]["spotId"])
+
+    def plan_around(
+        self,
+        poll_id: str,
+        responses: Mapping[Any, Any],
+        commonSlots: Sequence[tuple[int, int]],
+        spot_id: int,
+    ) -> dict[str, Any]:
+        """Create and store an itinerary that begins with the given spot."""
+        with self._patch_lock:
+            return self._create_itinerary(poll_id, responses, commonSlots, spot_id)
+
+    def _create_itinerary(
+        self,
+        poll_id: str,
+        responses: Mapping[Any, Any],
+        common: Sequence[tuple[int, int]],
+        top_id: int,
+    ) -> dict[str, Any]:
+        pool = [top_id] + [i for i in itinerary_candidates(self.city, responses) if i != top_id]
+        members = sorted(responses.keys())
+        homes = [
+            responses[u]["homeNodeId"] if isinstance(responses[u], Mapping) else responses[u].homeNodeId
+            for u in members
+        ]
+        acts = {
+            t
+            for u in members
+            for t in (
+                responses[u]["activities"] if isinstance(responses[u], Mapping) else responses[u].activities
             )
-            rec = self.store.put(
-                poll_id, dll, (itin["window"][0], itin["window"][1]), homes, itin["warnings"]
-            )
-            return rec.to_payload(poll_id)
+        }
+        dll, itin = build_itinerary_for_city(
+            self.city, self.cache, pool, common, homes, activities=acts
+        )
+        rec = self.store.put(
+            poll_id, dll, (itin["window"][0], itin["window"][1]), homes, itin["warnings"]
+        )
+        return rec.to_payload(poll_id)
 
     def patch_itinerary(self, poll_id: str, body: Any) -> dict[str, Any]:
         """Service handler for PATCH /polls/{id}/itinerary (atomic ops + save hook)."""

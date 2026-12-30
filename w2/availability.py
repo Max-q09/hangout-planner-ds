@@ -75,14 +75,18 @@ def schedule(responses, dates):
     return day, [], fallback, duration
 
 
-def agree(responses, dates, fits):
-    """The plan that suits the most people: everyone if possible, never half or fewer.
+def good_times(responses, dates, fits, most):
+    """Up to `most` separate times that suit the most people, best first.
+
+    Everyone if possible, never half or fewer. Every time suits the same number of
+    people, so nobody has to vote on a plan that needlessly leaves someone out.
 
     Each (day, start, budget limit) allows one largest group: the people free for the
     whole hangout who can spend at least that much. A heap hands the groups over from the
     largest to the smallest, then by earliest day and start, and the first one with a
-    place that fits() wins.
-    Returns (date, shared runs, window, IDs left out, duration), or None.
+    place that fits() wins. Later ones count only if they don't overlap it, and other days
+    come before other hours on the same day.
+    Each is (date, shared runs, window, IDs left out, duration).
     """
     duration = group_duration(responses)
     length = duration or 4
@@ -101,9 +105,13 @@ def agree(responses, dates, fits):
                 if 2 * len(group) <= len(responses):
                     break
                 groups.push((-len(group), d, start), (day, start, limit, group))
-    tried = HashSet()
+    tried, found = HashMap(), []
     while not groups.is_empty():
         _, (day, start, limit, group) = groups.pop()
+        if found and len(group) < len(responses) - len(found[0][3]):
+            break
+        if any(day == d and start < w[1] and w[0] < start + length for d, _, w, _, _ in found):
+            continue
         answers = HashMap()
         for u in group:
             answers.put(u, responses[u])
@@ -112,13 +120,17 @@ def agree(responses, dates, fits):
         window = (start, start + duration if duration else end)
         # Only these three decide whether a place fits, so never ask twice.
         tags = tuple(sorted(HashSet(t for r in answers.values() for t in r.activities)))
-        if (window, limit, tags) in tried:
-            continue
-        tried.add((window, limit, tags))
-        if fits(answers, window):
+        case = (window, limit, tags)
+        if case not in tried:
+            tried.put(case, fits(answers, window))
+        if tried[case]:
             out = sorted(u for u in responses if u not in answers)
-            return day, runs, window, out, duration
-    return None
+            found.append((day, runs, window, out, duration))
+    seen, first, rest = HashSet(), [], []
+    for time in found:
+        (rest if time[0] in seen else first).append(time)
+        seen.add(time[0])
+    return (first + rest)[:most]
 
 
 def windows_of(poll):

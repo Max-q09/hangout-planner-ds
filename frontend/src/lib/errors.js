@@ -18,6 +18,13 @@ const COPY = {
   file_too_large: "Files can be up to 10 MB.",
   invite_not_found: "This invite link no longer works. Ask for a new one.",
   last_admin: "Make someone else an admin first.",
+  already_invited: "They already have an invite. They just haven't answered it yet.",
+  ask_not_found: "That invite is no longer open.",
+  still_voting: "The group is still voting on the plan.",
+  vote_over: "This vote has finished.",
+  no_votes: "Nobody has voted yet.",
+  tied_vote: "Some plans are tied. Choose one of them.",
+  not_leading: "Another plan has more votes now.",
   no_plan: "There's no plan to reply to yet.",
   poll_not_found: "This poll doesn't exist.",
 };

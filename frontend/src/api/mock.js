@@ -6,7 +6,7 @@
 import city from "./mock-city.json";
 import { encodeSlots } from "./w2-client.js";
 
-const KEY = "hangout.mock.db.v2";
+const KEY = "hangout.mock.db.v3";
 const LATENCY = 250;
 const FRIENDS = [
   { username: "diya", home: 59, slots: [22, 40], length: 6, activities: ["cafe", "park"], budget: 600 },
@@ -27,7 +27,7 @@ function load() {
   } catch {
     /* start fresh */
   }
-  const db = { users: [], groups: [], polls: [], itineraries: {} };
+  const db = { users: [], groups: [], polls: [], itineraries: {}, asks: [] };
   for (const f of FRIENDS) db.users.push({ id: `u${db.users.length + 1}`, username: f.username, homeNodeId: f.home });
   return db;
 }
@@ -65,9 +65,10 @@ function shortest(from, to) {
   return { minutes: dist[to], costRs: cost, path };
 }
 
-// Mirrors the server: the plan that suits the most people, never half or fewer. Then the
-// earliest day and start.
-function agree(responses, dates) {
+// Mirrors the server: up to three separate times that suit the most people, never half or
+// fewer. Then the earliest day and start.
+function goodTimes(responses, dates) {
+  const found = [];
   const all = Object.entries(responses);
   const asked = all.map(([, r]) => r.durationSlots).filter(Boolean);
   const duration = asked.length ? Math.min(...asked) : null;
@@ -85,14 +86,18 @@ function agree(responses, dates) {
   });
   groups.sort((a, b) => b.group.length - a.group.length || a.d - b.d || a.start - b.start);
   for (const { day, start, group } of groups) {
+    if (found.length && group.length < found[0].size) break;
+    if (found.some((f) => f.date === day && start < f.planWindow[1] && f.planWindow[0] < start + length)) continue;
     const mask = group.reduce((m, [, r]) => m & BigInt(r.slots), (1n << 48n) - 1n);
     const runs = runsOf(mask, length);
     const planWindow = [start, duration ? start + duration : runs.find(([a, b]) => a <= start && start < b)[1]];
     const kept = group.map(([u]) => u);
     const leftOutIds = Object.keys(responses).filter((u) => !kept.includes(u)).sort();
-    if (candidates(group, planWindow).length) return { date: day, commonSlots: runs, planWindow, leftOutIds, duration, fallback: null };
+    if (candidates(group, planWindow).length)
+      found.push({ date: day, commonSlots: runs, planWindow, leftOutIds, duration, fallback: null, size: group.length });
   }
-  return null;
+  const first = found.filter((f, i) => found.findIndex((x) => x.date === f.date) === i);
+  return [...first, ...found.filter((f) => !first.includes(f))].slice(0, 3);
 }
 function runsOf(mask, length) {
   const out = [];
@@ -175,9 +180,28 @@ function rank(poll) {
   };
 }
 
-function itinerary(poll) {
-  const recs = rank(poll).recommendations;
-  if (!recs.length) return null;
+// Different times first, then other places at those times.
+function draftPlans(poll) {
+  const times = goodTimes(poll.responses, poll.dates).map((t) => ({ ...t, recs: rank({ ...poll, ...t }).recommendations }));
+  const plans = [];
+  for (let turn = 0; turn < 3; turn++)
+    for (const { recs, size: _size, ...time } of times) {
+      const place = recs.find((r) => !plans.some((p) => p.spotId === r.spotId)) ?? (turn === 0 ? recs[0] : null);
+      if (!place || plans.length === 3) continue;
+      const trips = Object.fromEntries(Object.entries(place.perUser).map(([u, t]) => [u, { minutes: t.minutes, costRs: t.costRs }]));
+      plans.push({
+        date: time.date, commonSlots: time.commonSlots, window: time.planWindow, leftOutIds: time.leftOutIds,
+        durationSlots: time.duration, spotId: place.spotId, trips, stops: itinerary({ ...poll, ...time }, place.spotId).stops,
+      });
+    }
+  return plans;
+}
+const describe = (o) => ({
+  date: o.date, commonSlots: o.commonSlots, planWindow: o.window, leftOutIds: o.leftOutIds, duration: o.durationSlots, fallback: null,
+});
+
+function itinerary(poll, first) {
+  const recs = rank(poll).recommendations.sort((a, b) => (b.spotId === first) - (a.spotId === first));
   const [ws, we] = planned(poll)[0];
   const stops = [];
   let t = ws;
@@ -252,6 +276,7 @@ export function mockApi(token = "") {
       members: g.memberIds.map((id) => personView(byId(db, id))),
       openPollId: db.polls.find((p) => p.groupId === g.id && p.status === "open")?.id ?? null,
       invite: g.invite ?? null,
+      invited: db.asks.filter((a) => a.groupId === g.id).map((a) => ({ id: a.id, username: byId(db, a.toId).username, fromId: a.fromId })),
       receipts: Object.fromEntries(
         g.memberIds.map((id) => [id, { read: g.read[id] ?? 0, delivered: g.messages.length, joined: g.joined?.[id] ?? 0 }]),
       ),
@@ -341,6 +366,57 @@ export function mockApi(token = "") {
     });
     return changed;
   };
+  const isVoting = (p) => p.status === "closed" && p.options?.length > 1 && p.chosen == null;
+  const choosePlan = (db, p, i, uid) => {
+    Object.assign(p, describe(p.options[i]), { chosen: i });
+    db.itineraries[p.id] = itinerary(p, p.options[i].spotId);
+    const g = db.groups.find((x) => x.id === p.groupId);
+    const m = post(g, p.createdBy, { kind: "plan", pollId: p.id });
+    tellPoll(db, p, uid);
+    tellMessage(db, g, m, uid);
+  };
+  const leaders = (p) => {
+    const counts = p.options.map((_, i) => Object.values(p.votes).filter((v) => v === i).length);
+    const top = Math.max(...counts);
+    return { top, lead: counts.flatMap((c, i) => (c && c === top ? [i] : [])) };
+  };
+  const countVotes = (db, p, uid) => {
+    const people = db.groups.find((x) => x.id === p.groupId).memberIds.length;
+    const { top, lead } = leaders(p);
+    if (lead.length === 1 && (2 * top > people || Object.keys(p.votes).length === people)) choosePlan(db, p, lead[0], uid);
+  };
+  // Sample friends vote a few seconds after the plans appear.
+  const autoVote = (db, p, uid) => {
+    if (!isVoting(p)) return false;
+    const g = db.groups.find((x) => x.id === p.groupId);
+    const i = FRIENDS.findIndex((f, n) => {
+      const id = db.users.find((x) => x.username === f.username).id;
+      return g.memberIds.includes(id) && p.votes[id] === undefined && Date.now() - p.closedAt > (n + 1) * 4000;
+    });
+    if (i < 0) return false;
+    p.votes[db.users.find((x) => x.username === FRIENDS[i].username).id] = i % p.options.length;
+    countVotes(db, p, uid);
+    return true;
+  };
+  const askView = (db, a) => ({
+    id: a.id, fromId: a.fromId, toId: a.toId, groupId: a.groupId, sentAt: a.sentAt,
+    fromName: byId(db, a.fromId).username, toName: byId(db, a.toId).username,
+    groupName: db.groups.find((g) => g.id === a.groupId)?.name ?? null,
+  });
+  const myAsks = (db, uid) => db.asks.filter((a) => [a.fromId, a.toId].includes(uid)).map((a) => askView(db, a));
+  const settleAsk = (db, a, uid) => {
+    db.asks = db.asks.filter((x) => x.id !== a.id);
+    let g = db.groups.find((x) => x.id === a.groupId);
+    if (g) {
+      g.memberIds.push(a.toId);
+      note(g, a.toId, `${byId(db, a.toId).username} joined. ${byId(db, a.fromId).username} invited them`);
+    } else g = newGroup(db, byId(db, a.fromId), { kind: "direct", adminIds: [], memberIds: [a.fromId, a.toId] });
+    save(db);
+    tell({ type: "asks", asks: myAsks(db, uid) });
+    if (g.messages.length) tell({ type: "message", message: messageView(db, g, g.messages.at(-1), uid) });
+    tellChat(db, g, uid);
+    return g;
+  };
   const pollView = (db, p, uid) => {
     const g = db.groups.find((x) => x.id === p.groupId);
     return {
@@ -359,6 +435,11 @@ export function mockApi(token = "") {
       planWindow: p.planWindow ?? null,
       rsvps: p.rsvps ?? {},
       plan: db.itineraries[p.id] ?? null,
+      voting: isVoting(p),
+      options: p.options ?? [],
+      chosen: p.chosen ?? null,
+      votes: p.votes ?? {},
+      voterIds: isVoting(p) ? [...g.memberIds].sort() : [],
       editorId: p.createdBy,
       myResponse: p.responses[uid] ?? null,
       commonSlots: p.commonSlots,
@@ -453,22 +534,44 @@ export function mockApi(token = "") {
       tellChat(db, g, user.id);
       return groupView(db, g, user.id);
     },
-    direct(uid) {
+    asks() {
       const { db, user } = me();
-      const both = (g) => g.kind === "direct" && g.memberIds.includes(user.id) && g.memberIds.includes(uid);
-      const g = db.groups.find(both) ?? newGroup(db, user, { kind: "direct", adminIds: [], memberIds: [user.id, uid] });
-      save(db);
-      tellChat(db, g, user.id);
-      return groupView(db, g, user.id);
+      return myAsks(db, user.id);
     },
-    add: (gid, username) =>
-      change(gid, (g, db, user) => {
-        const other = db.users.find((u) => u.username.toLowerCase() === String(username).toLowerCase());
-        if (!other) throw fail(404, "unknown_username", "Unknown username");
-        if (g.memberIds.includes(other.id)) throw fail(409, "duplicate_member", "Already in the group");
-        g.memberIds.push(other.id);
-        tell({ type: "message", message: messageView(db, g, note(g, user.id, `${user.username} added ${other.username}`), user.id) });
-      }),
+    ask(username, groupId = null) {
+      const { db, user } = me();
+      const other = db.users.find((u) => u.username.toLowerCase() === String(username).toLowerCase());
+      if (!other) throw fail(404, "unknown_username", "Unknown username");
+      if (other.id === user.id) throw fail(422, "invalid_input", "Type someone else's username");
+      if (groupId) {
+        if (memberGroup(db, groupId, user.id).memberIds.includes(other.id)) throw fail(409, "duplicate_member", "Already in the group");
+      } else {
+        const open = db.groups.find((g) => g.kind === "direct" && g.memberIds.includes(user.id) && g.memberIds.includes(other.id));
+        if (open) return { chat: groupView(db, open, user.id) };
+      }
+      if (db.asks.some((a) => a.toId === other.id && a.groupId === groupId && (groupId || a.fromId === user.id)))
+        throw fail(409, "already_invited", "Already invited");
+      db.asks.push({ id: `i${Date.now()}${db.asks.length}`, fromId: user.id, toId: other.id, groupId, sentAt: now() });
+      save(db);
+      tell({ type: "asks", asks: myAsks(db, user.id) });
+      if (groupId) tellChat(db, memberGroup(db, groupId, user.id), user.id);
+      return { chat: null };
+    },
+    acceptAsk(id) {
+      const { db, user } = me();
+      const a = db.asks.find((x) => x.id === id && x.toId === user.id);
+      if (!a) throw fail(404, "ask_not_found", "That invite is no longer open");
+      return groupView(db, settleAsk(db, a, user.id), user.id);
+    },
+    declineAsk(id) {
+      const { db, user } = me();
+      const a = db.asks.find((x) => x.id === id);
+      if (!a) throw fail(404, "ask_not_found", "That invite is no longer open");
+      db.asks = without(db.asks, a);
+      save(db);
+      tell({ type: "asks", asks: myAsks(db, user.id) });
+      if (a.groupId) tellChat(db, memberGroup(db, a.groupId, user.id), user.id);
+    },
     leave(gid) {
       const { db, user } = me();
       const g = memberGroup(db, gid, user.id);
@@ -659,15 +762,17 @@ export function mockApi(token = "") {
         const g = db.groups.find((x) => x.id === p.groupId);
         const waiting = g.memberIds.filter((m) => !p.responses[m]);
         if (waiting.length && !withoutPending) throw fail(409, "missing_responses", "Waiting for every member");
-        const found = agree(p.responses, p.dates);
-        if (found) Object.assign(p, found);
+        const options = draftPlans(p);
+        if (options.length) Object.assign(p, describe(options[0]));
         else {
           const { date, common: c, fallback, duration } = common(p.responses, p.dates);
           Object.assign(p, { date, duration, commonSlots: c, fallback });
         }
-        Object.assign(p, { status: "closed", skippedIds: waiting });
-        const it = found ? itinerary(p) : null;
-        if (it) db.itineraries[p.id] = it;
+        Object.assign(p, { status: "closed", skippedIds: waiting, options, votes: {}, chosen: null, closedAt: Date.now() });
+        if (options.length === 1) {
+          p.chosen = 0;
+          db.itineraries[p.id] = itinerary(p, options[0].spotId);
+        }
         const m = post(g, user.id, { kind: "plan", pollId: p.id });
         tellPoll(db, p, user.id);
         tellMessage(db, g, m, user.id);
@@ -680,7 +785,7 @@ export function mockApi(token = "") {
           throw fail(409, "open_poll_exists", "One open poll per group");
         Object.assign(p, {
           status: "open", date: p.dates[0], commonSlots: [], planWindow: null, fallback: null, duration: null,
-          skippedIds: [], leftOutIds: [], rsvps: {}, startedAt: Date.now(),
+          skippedIds: [], leftOutIds: [], rsvps: {}, options: [], votes: {}, chosen: null, startedAt: Date.now(),
         });
         delete db.itineraries[pid];
         const g = db.groups.find((x) => x.id === p.groupId);
@@ -690,6 +795,23 @@ export function mockApi(token = "") {
       changePoll(pid, (p) => {
         p.status = "cancelled";
         p.responses = {};
+      }),
+    votePlan: (pid, option) =>
+      changePoll(pid, (p, db, user) => {
+        if (!isVoting(p)) throw fail(409, "vote_over", "There's no vote on this poll now");
+        if (option == null) delete p.votes[user.id];
+        else p.votes[user.id] = option;
+        countVotes(db, p, user.id);
+      }),
+    finalize: (pid, option = null) =>
+      changePoll(pid, (p, db, user) => {
+        if (!isVoting(p)) throw fail(409, "vote_over", "There's no vote on this poll now");
+        if (p.createdBy !== user.id) throw fail(403, "forbidden", "Only the organiser can finish the vote");
+        const { lead } = leaders(p);
+        if (!lead.length) throw fail(409, "no_votes", "Nobody has voted yet");
+        if (option == null && lead.length > 1) throw fail(409, "tied_vote", "Several plans share the lead");
+        if (option != null && !lead.includes(option)) throw fail(409, "not_leading", "Another plan has more votes");
+        choosePlan(db, p, option ?? lead[0], user.id);
       }),
     rsvp: (pid, status) =>
       changePoll(pid, (p, _db, user) => {
@@ -763,7 +885,9 @@ export function mockApi(token = "") {
         behind.forEach((id) => (g.read[id] = g.messages.length));
         return behind.length;
       });
-      const answered = db.polls.filter((p) => autoAnswer(db, p));
+      const friendly = db.asks.find((a) => a.fromId === user.id && names.includes(byId(db, a.toId).username) && Date.now() - Date.parse(a.sentAt) > 3000);
+      if (friendly) return settleAsk(db, friendly, user.id);
+      const answered = db.polls.filter((p) => autoAnswer(db, p) || autoVote(db, p, user.id));
       if (!read.length && !answered.length) return;
       save(db);
       read.forEach((g) => tellChat(db, g, user.id));

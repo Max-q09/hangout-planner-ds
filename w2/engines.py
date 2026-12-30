@@ -184,30 +184,30 @@ class Engine:
             rec["spot"] = self.spots[rec["spotId"]]
         return {"recommendations": results, "diagnostics": diag}
 
-    def prepare(self, poll):
-        """Create once on close. Reads must never undo an edit."""
-        if self.mode == "stub":
-            return
-        if not poll.common:
-            return
+    def prepare(self, key, responses, windows, spot_id):
+        """Create the itinerary that begins with this place. Reads must never undo an edit."""
         if self.mode == "planner":
-            # The W3 service ranks and creates the itinerary itself. Do not rank twice.
-            from planner.errors import ConflictError as PlanningConflict
-
-            try:
-                self.planner.get_itinerary(poll.id)
-            except PlanningConflict as exc:
-                if exc.code != "no_recommendation":
-                    raise
-            return
-        results = self.rank(poll)["recommendations"]
-        if results:
+            self.planner.plan_around(key, responses, windows, spot_id)
+        elif self.mode == "alternate":
+            others = [r["spotId"] for r in self.best(responses, windows)]
             self.plans.create(
-                poll.id,
-                [r["spotId"] for r in results],
-                windows_of(poll),
-                [r.homeNodeId for r in poll.coming.values()],
+                key,
+                [spot_id, *(i for i in others if i != spot_id)],
+                windows,
+                [r.homeNodeId for r in responses.values()],
             )
+
+    def draft(self, responses, window, spot_id):
+        """The stops a plan would have, without keeping it."""
+        if self.mode == "stub":
+            return []
+        self.prepare("draft", responses, [window], spot_id)
+        try:
+            if self.mode == "planner":
+                return self.planner.store.get("draft").to_payload("draft")["stops"]
+            return self.plans.get("draft")["stops"]
+        finally:
+            self.forget("draft")
 
     def itinerary(self, poll):
         if self.mode == "stub":

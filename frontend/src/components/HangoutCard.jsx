@@ -3,8 +3,9 @@ import { useApp } from "../lib/app.js";
 import { useChats } from "../lib/store.js";
 import { explain } from "../lib/errors.js";
 import { go } from "../lib/router.js";
-import { dayList, lineColour, longDate, names, span } from "../lib/format.js";
+import { dayList, lineColour, longDate, names, shortDate, span } from "../lib/format.js";
 import { Icon } from "./Icon.jsx";
+import { needsVote } from "./PlanVote.jsx";
 
 // Everyone's line running into one stop. A line fills in when that friend answers, and
 // the stop is ticked once there is a plan.
@@ -102,7 +103,7 @@ export function PlanCard({ pollId, chat, later }) {
     return (
       <div className="hangout off">
         <strong>Earlier plan</strong>
-        <p>{later ? "The poll was reopened and planned again." : "The poll is open again, so answers can change."}</p>
+        <p>{later ? "There's a newer update further down." : "The poll is open again, so answers can change."}</p>
         {!later && (
           <button className="btn ghost small" onClick={() => go(`/p/${poll.id}/answer`)}>
             {poll.answeredIds.includes(me) ? "Change my answer" : "Answer"}
@@ -110,6 +111,30 @@ export function PlanCard({ pollId, chat, later }) {
         )}
       </div>
     );
+  if (poll.voting) {
+    const count = Object.keys(poll.votes).length;
+    return (
+      <div className="hangout">
+        <strong>{poll.options.length} plans to choose from</strong>
+        <ol className="mini-stops">
+          {poll.options.map((o, i) => (
+            <li key={i}>
+              <time>{Object.values(poll.votes).filter((v) => v === i).length}</time>
+              <span>
+                {spotsById.get(o.spotId)?.name ?? `Spot ${o.spotId}`}, {shortDate(o.date)} {span(...o.window)}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="muted">
+          {count} of {poll.voterIds.length} voted.
+        </p>
+        <button className={`btn small ${needsVote(poll, me) ? "primary" : "ghost"}`} onClick={() => go(`/p/${poll.id}/results`)}>
+          {needsVote(poll, me) ? "Vote" : "See votes"}
+        </button>
+      </div>
+    );
+  }
   const out = poll.leftOutIds ?? [];
   if (!poll.plan)
     return (

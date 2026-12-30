@@ -21,8 +21,9 @@ from .models import (
     CloseOptions,
     Edit,
     Login,
-    Member,
     NewGroup,
+    PlanChoice,
+    PlanVote,
     Rsvp,
     Send,
     Signup,
@@ -219,15 +220,6 @@ def create_app(path=None, mode=None):
         with db.lock:
             return db.group_view(db.member_group(gid, uid), uid)
 
-    @app.post("/groups/{gid}/members", tags=["Groups"])
-    def add_member(gid: str, body: Member, uid: str = Depends(current)):
-        db = app.state.repo
-        with db.transaction():
-            g = db.member_group(gid, uid)
-            added = db.users[db.add_member(g, body.username)].username
-            db.welcome(g, uid, f"{db.users[uid].username} added {added}")
-            return db.group_view(g, uid)
-
     @app.delete("/groups/{gid}/members/me", status_code=204, tags=["Groups"])
     def leave(gid: str, uid: str = Depends(current)):
         db = app.state.repo
@@ -308,11 +300,27 @@ def create_app(path=None, mode=None):
             db.cancel(p, uid)
             return db.poll_view(p, uid)
 
+    @app.put("/polls/{pid}/vote", tags=["Polls"])
+    def vote_plan(pid: str, body: PlanVote, uid: str = Depends(current)):
+        db = app.state.repo
+        with db.transaction():
+            p = db.access(pid, uid, closed=True)
+            db.vote_plan(p, uid, body.option)
+            return db.poll_view(p, uid)
+
+    @app.post("/polls/{pid}/finalize", tags=["Polls"])
+    def finalize(pid: str, body: PlanChoice | None = None, uid: str = Depends(current)):
+        db = app.state.repo
+        with db.transaction():
+            p = db.access(pid, uid, closed=True)
+            db.finalize(p, uid, body.option if body else None)
+            return db.poll_view(p, uid)
+
     @app.put("/polls/{pid}/rsvp", tags=["Polls"])
     def rsvp(pid: str, body: Rsvp, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
-            p = db.access(pid, uid, closed=True)
+            p = db.access(pid, uid, closed=True, final=True)
             db.rsvp(p, uid, body.status)
             return db.poll_view(p, uid)
 
@@ -338,13 +346,13 @@ def create_app(path=None, mode=None):
     def itinerary(pid: str, uid: str = Depends(current)):
         db = app.state.repo
         with db.lock:
-            return db.engine.itinerary(db.access(pid, uid, closed=True))
+            return db.engine.itinerary(db.access(pid, uid, closed=True, final=True))
 
     @app.patch("/polls/{pid}/itinerary", tags=["W3"])
     def edit(pid: str, body: Edit | AlternateEdit, uid: str = Depends(current)):
         db = app.state.repo
         with db.transaction():
-            p = db.access(pid, uid, closed=True)
+            p = db.access(pid, uid, closed=True, final=True)
             if db.editor(p) != uid:
                 raise Forbidden("Only the designated editor may edit this itinerary")
             try:

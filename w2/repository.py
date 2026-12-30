@@ -13,7 +13,8 @@ from threading import RLock
 
 from structures import HashMap, HashSet
 
-from .availability import agree, schedule, windows_of
+from .asks import Asks
+from .availability import schedule, windows_of
 from .engines import ROOT, Engine, selected_mode
 from .errors import ApiError, ConflictError, InvalidInputError, NotFoundError
 from .media import MediaFolder
@@ -21,11 +22,12 @@ from .messaging import Forbidden, Messaging, message_from, message_row
 from .models import Answer, Group, Poll, User
 from .realtime import Hub
 from .storage import SnapshotFile, StateMoved
+from .voting import Voting
 
 # Per-member chat state, saved as [userId, value] pairs or plain lists of users.
 POSITIONS = ("joined", "read", "delivered", "cleared")
 PEOPLE = ("admins", "muted", "pinned", "archived")
-OUTCOME = ("common", "fallback", "duration", "window", "leftOut")
+OUTCOME = ("common", "fallback", "duration", "window", "leftOut", "options", "chosen")
 
 
 def identity(token):
@@ -36,7 +38,7 @@ def default_path(mode):
     return Path(os.getenv("W2_STATE", ROOT / "w2" / "local" / f"{mode}.json"))
 
 
-class Repository(Messaging):
+class Repository(Messaging, Voting, Asks):
     def __init__(self, path, mode=None, storage=None, files=None):
         mode = mode or selected_mode()
         self.path = Path(path)
@@ -61,6 +63,8 @@ class Repository(Messaging):
         # Indexes rebuilt from the groups: user to their groups, pair to direct chat,
         # invite code to group.
         self.memberships, self.directs, self.invites = HashMap(), HashMap(), HashMap()
+        # Invitations nobody has answered yet, and everyone and every group they involve.
+        self.asks, self.asked = HashMap(), HashMap()
         # Events to push and files to delete once the current change is saved.
         self.outbox, self.trash = [], []
 
@@ -103,6 +107,7 @@ class Repository(Messaging):
                     # What closing decided, so a restart never changes a plan.
                     "outcome": {k: getattr(p, k) for k in OUTCOME},
                     "rsvps": sorted(p.rsvps.items()),
+                    "votes": sorted(p.votes.items()),
                     "responses": [
                         (uid, a.model_dump()) for uid, a in sorted(p.responses.items())
                     ],
@@ -110,6 +115,7 @@ class Repository(Messaging):
                 for _, p in sorted(self.polls.items())
             ],
             "itineraries": self.engine.dump(),
+            "asks": [self.asks[k] for k in sorted(self.asks)],
             "media": [self.media[k] for k in sorted(self.media)],
             "seen": sorted(self.seen.items()),
         }
@@ -163,15 +169,21 @@ class Repository(Messaging):
             poll.skipped = row.get("skipped", [])
             for uid, status in row.get("rsvps", ()):
                 poll.rsvps.put(uid, status)
+            for uid, option in row.get("votes", ()):
+                poll.votes.put(uid, option)
             for uid, answer in row["responses"]:
                 poll.responses.put(uid, Answer.model_validate(answer))
             if "outcome" in row:
+                # Plans saved before there was a vote have no options, so they stay final.
                 for name in OUTCOME:
-                    setattr(poll, name, row["outcome"][name])
+                    if name in row["outcome"]:
+                        setattr(poll, name, row["outcome"][name])
             elif poll.status == "closed":
                 # Saved before plans could go with the majority. Keep what it showed.
                 self.settle_for_all(poll)
             self.polls.put(poll.id, poll)
+        for ask in state.get("asks", ()):
+            self.keep_ask(ask)
         self.engine.load(state["itineraries"])
         for record in state.get("media", ()):
             self.media.put(record["id"], record)
@@ -279,6 +291,7 @@ class Repository(Messaging):
         seq = self.last_seq(group)
         for table in (group.joined, group.read, group.delivered):
             table.put(uid, seq)
+        self.clear_asks(group, uid)
         return uid
 
     def active(self, group):
@@ -306,10 +319,12 @@ class Repository(Messaging):
                 poll.createdBy = group.createdBy
 
     def settle(self, poll):
-        """Decide the day, the hours and who the plan is for."""
-        found = agree(poll.responses, poll.dates, self.engine.fits)
-        if found:
-            poll.date, poll.common, poll.window, poll.leftOut, poll.duration = found
+        """Draft the plans. With only one, there is nothing to vote on."""
+        poll.options = self.draft_plans(poll)
+        if len(poll.options) > 1:
+            self.use_plan(poll, 0)
+        elif poll.options:
+            self.choose_plan(poll, 0)
         else:
             self.settle_for_all(poll)
 
@@ -336,7 +351,7 @@ class Repository(Messaging):
     def common_slots(self, poll):
         return windows_of(poll)
 
-    def access(self, pid, uid, *, closed=False):
+    def access(self, pid, uid, *, closed=False, final=False):
         poll = self.get_poll(pid)
         if poll is None:
             raise NotFoundError("Poll not found", code="poll_not_found")
@@ -345,6 +360,8 @@ class Repository(Messaging):
             raise Forbidden("This poll predates your membership")
         if closed and poll.status != "closed":
             raise ConflictError("Close the poll first", code="poll_not_closed")
+        if final and poll.voting:
+            raise ConflictError("The group is still choosing a plan", code="still_voting")
         return poll
 
     def sees(self, poll, uid):
@@ -380,7 +397,6 @@ class Repository(Messaging):
         poll.skipped = missing
         self.settle(poll)
         poll.status = "closed"
-        self.engine.prepare(poll)
         self.send(group, uid, "", kind="plan", pollId=poll.id)
         self.poll_changed(poll)
 
@@ -398,6 +414,7 @@ class Repository(Messaging):
         poll.status, poll.createdBy, poll.date = "open", uid, poll.dates[0]
         poll.common, poll.window, poll.fallback, poll.duration = [], None, None, None
         poll.skipped, poll.leftOut, poll.rsvps = [], [], HashMap()
+        poll.options, poll.votes, poll.chosen = [], HashMap(), None
         self.note(
             group, uid, f"{self.users[uid].username} reopened the poll so answers can change"
         )
@@ -423,7 +440,7 @@ class Repository(Messaging):
 
     def stops(self, poll):
         """The itinerary, or None if this poll has not produced one."""
-        if poll.status != "closed":
+        if poll.status != "closed" or poll.voting:
             return None
         try:
             return self.engine.itinerary(poll)
@@ -477,4 +494,9 @@ class Repository(Messaging):
             "planWindow": p.window,
             "rsvps": dict(sorted(p.rsvps.items())),
             "plan": self.stops(p),
+            "voting": p.voting,
+            "options": p.options,
+            "chosen": p.chosen,
+            "votes": dict(sorted(p.votes.items())),
+            "voterIds": self.voters(p) if p.voting else [],
         }

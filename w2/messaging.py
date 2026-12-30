@@ -423,21 +423,20 @@ class Messaging:
 
     # ---------- Chats ----------
 
+    def direct_with(self, uid, other):
+        """The chat between two people, or None."""
+        return self.groups.get(self.directs.get(":".join(sorted((uid, other)))))
+
     def direct(self, uid, other):
-        if other not in self.users:
-            raise NotFoundError("Unknown username", code="unknown_username")
-        if other == uid:
-            raise InvalidInputError("Choose someone else to message")
-        pair = ":".join(sorted((uid, other)))
-        if pair in self.directs:
-            return self.groups[self.directs[pair]]
-        group = Group(f"g{len(self.groups) + 1}", "", uid, kind="direct")
-        self.groups.put(group.id, group)
-        self.directs.put(pair, group.id)
-        self.enter(group, uid)
-        self.enter(group, other)
-        # The other person hears about it with the first message.
-        self.emit([uid], lambda u: {"type": "chat", "chat": self.group_view(group, u)})
+        """Open the chat between two people who both want one."""
+        group = self.direct_with(uid, other)
+        if group is None:
+            group = Group(f"g{len(self.groups) + 1}", "", uid, kind="direct")
+            self.groups.put(group.id, group)
+            self.directs.put(":".join(sorted((uid, other))), group.id)
+            self.enter(group, uid)
+            self.enter(group, other)
+            self.chat_changed(group)
         return group
 
     def needs_group(self, group):
@@ -494,6 +493,9 @@ class Messaging:
         )
         if poll:
             self.poll_changed(poll)
+        self.clear_asks(group, target)
+        if group.memberIds:
+            self.drop_votes(group, target)
 
     def welcome(self, group, uid, text):
         self.note(group, uid, text)
@@ -614,6 +616,10 @@ class Messaging:
             "receipts": {u: self.receipt(g, u) for u in members},
             "lastMessage": self.message_view(last, uid) if last else None,
             "unread": unread,
+            "invited": [
+                {"id": a["id"], "username": self.users[a["toId"]].username, "fromId": a["fromId"]}
+                for a in self.asks_with(g.id)
+            ],
             "muted": uid in g.muted,
             "pinned": uid in g.pinned,
             "archived": uid in g.archived,

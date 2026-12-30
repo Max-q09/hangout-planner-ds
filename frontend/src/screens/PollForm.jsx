@@ -137,8 +137,8 @@ function Form({ poll, group }) {
           <>
             <h2 className="step-title">Which days can you make?</h2>
             <p className="muted">
-              {creator ? `${creator} offered these days.` : "These days are on offer."} The plan uses the first day that
-              works for everyone, or for most of you if none does.
+              {creator ? `${creator} offered these days.` : "These days are on offer."} You'll vote on plans that
+              work for everyone, or for most of you if none does.
             </p>
             <div className="chips">
               {poll.dates.map((d) => (

@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useApp } from "../lib/app.js";
 import { useChats } from "../lib/store.js";
-import { save } from "../lib/media.js";
-import { invite } from "../lib/calendar.js";
 import { go } from "../lib/router.js";
 import { useLoad } from "../lib/useLoad.js";
 import { hours, lineColour, longDate, names, rupees, span, TAG_LABEL } from "../lib/format.js";
 import { Screen } from "../components/Screen.jsx";
 import { Rsvp } from "../components/HangoutCard.jsx";
+import { PlanVote } from "../components/PlanVote.jsx";
 import { Empty, Gate } from "../components/States.jsx";
 import { Icon } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -15,7 +14,7 @@ import { explain } from "../lib/errors.js";
 
 export function usePlan(pid) {
   const { api, store } = useApp();
-  const status = useChats(store).polls.get(pid)?.status;
+  const live = useChats(store).polls.get(pid);
   return useLoad(async () => {
     const poll = await api.status(pid);
     if (poll.status === "open") {
@@ -24,10 +23,15 @@ export function usePlan(pid) {
       return new Promise(() => {});
     }
     const [group, results] = await Promise.all([api.group(poll.groupId), api.results(pid)]);
+    // The plan the group voted for comes first, then the other places by score.
+    const picked = poll.options?.[poll.chosen]?.spotId;
+    results.recommendations = [...results.recommendations]
+      .sort((a, b) => (b.spotId === picked) - (a.spotId === picked))
+      .map((r, i) => ({ ...r, rank: i + 1 }));
     const ids = [...new Set([...group.memberIds, ...poll.answeredIds])];
     const nameOf = (id) => group.members.find((m) => m.id === id)?.username ?? "Former member";
     return { poll, group, results, ids, nameOf };
-  }, [api, pid, status]);
+  }, [api, pid, live?.status, live?.chosen, live?.voting]);
 }
 
 const REASONS = {
@@ -40,11 +44,12 @@ const REASONS = {
 export default function Results({ pid }) {
   const plan = usePlan(pid);
   const gid = plan.data?.poll.groupId;
-  const recs = plan.data?.results.recommendations ?? [];
+  const voting = plan.data?.poll.voting;
+  const recs = voting ? [] : (plan.data?.results.recommendations ?? []);
   return (
     <Screen
       back={gid ? `/g/${gid}` : "/chats"}
-      title="The plan"
+      title={voting ? "Choose a plan" : "The plan"}
       sub={plan.data?.group.name}
       dock={
         recs.length > 0 && (
@@ -67,12 +72,8 @@ export default function Results({ pid }) {
 }
 
 function Body({ poll, group, results, ids, nameOf, pid }) {
-  const { session, store, spotsById } = useApp();
+  const { session, store } = useApp();
   const live = useChats(store).polls.get(pid) ?? poll;
-  const calendar = () => {
-    const file = new Blob([invite(live, group.name, spotsById)], { type: "text/calendar" });
-    save(URL.createObjectURL(file), "hangout.ics");
-  };
   const me = session.user.id;
   const { commonSlots, fallback, recommendations: recs, diagnostics } = results;
   const out = poll.leftOutIds ?? [];
@@ -85,6 +86,19 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
     ]);
   const also = commonSlots.filter(([a, b]) => !(a <= when[0] && when[1] <= b));
   const label = (id) => (id === me ? "You" : nameOf(id));
+  const picked = poll.options?.[poll.chosen]?.spotId;
+  const skipped = live.skippedIds.length > 0 && (
+    <p className="note">Planned without {names(live.skippedIds.map(label).map((n) => (n === "You" ? "you" : n)))}, who hadn't answered.</p>
+  );
+  // The live poll can finish its vote a moment before this page has reloaded.
+  if (poll.voting)
+    return (
+      <>
+        {skipped}
+        <PlanVote poll={live.voting ? live : poll} me={me} nameOf={nameOf} />
+        <Reopen poll={poll} me={me} nameOf={nameOf} />
+      </>
+    );
 
   return (
     <>
@@ -116,9 +130,7 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
         )}
       </section>
 
-      {live.skippedIds.length > 0 && (
-        <p className="note">Planned without {names(live.skippedIds.map(label).map((n) => (n === "You" ? "you" : n)))}, who hadn't answered.</p>
-      )}
+      {skipped}
 
       {out.length > 0 && (
         <p className="note">
@@ -130,9 +142,6 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
       {live.plan && (
         <section className="going">
           <Rsvp poll={live} me={me} chat={group} />
-          <button className="btn ghost small" onClick={calendar}>
-            <Icon name="calendar" size={18} /> Add to calendar
-          </button>
         </section>
       )}
 
@@ -161,7 +170,9 @@ function Body({ poll, group, results, ids, nameOf, pid }) {
                   {r.rank}
                 </span>
                 <span className="rec-head">
-                  <strong>{spot?.name ?? `Spot ${r.spotId}`}</strong>
+                  <strong>
+                    {spot?.name ?? `Spot ${r.spotId}`} {r.spotId === picked && poll.options.length > 1 && <em className="tag">Voted for</em>}
+                  </strong>
                   <span>
                     {(spot?.tags ?? []).map((t) => TAG_LABEL[t]).join(", ")}
                     {spot?.area ? ` in ${spot.area}` : ""}
@@ -227,7 +238,7 @@ function Reopen({ poll, me, nameOf }) {
       <Sheet open={asking} onClose={() => setAsking(false)} title="Reopen the poll?">
         <div className="sheet-form">
           <p className="muted">
-            Everyone can change their answer, and then you make a new plan. This plan and the replies to it are dropped.
+            Everyone can change their answer, and then you plan again. The plans, votes and replies so far are dropped.
           </p>
           <button className="btn primary wide" disabled={busy} onClick={reopen}>
             {busy ? "Reopening…" : "Reopen poll"}

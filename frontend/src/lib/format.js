@@ -120,7 +120,7 @@ export function preview(m, spotsById) {
     case "hangout":
       return "Started a hangout poll";
     case "plan":
-      return "The hangout plan is ready";
+      return "There's news on the hangout plan";
     default:
       return text;
   }

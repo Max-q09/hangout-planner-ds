@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../lib/app.js";
 import { useChats } from "../lib/store.js";
-import { lastSeen, rupees, span, TAG_LABEL, TAGS } from "../lib/format.js";
-import { Avatar, ChatAvatar } from "./Avatar.jsx";
+import { rupees, span, TAG_LABEL, TAGS } from "../lib/format.js";
+import { ChatAvatar } from "./Avatar.jsx";
 import { Icon } from "./Icon.jsx";
 import { Sheet } from "./Sheet.jsx";
 import { ErrorNote } from "./States.jsx";
@@ -51,49 +51,6 @@ export function useSearch(fetcher, query, enabled = true) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, enabled]);
   return state;
-}
-
-// Tap people to pick them. With onPick a single tap is the whole choice.
-export function PeoplePicker({ open, exclude = [], picked, onToggle, onPick }) {
-  const { api } = useApp();
-  const [q, setQ] = useState("");
-  const { list, error } = useSearch((x) => api.people(x), q.trim(), open);
-  const people = (list ?? []).filter((p) => !exclude.includes(p.id));
-  return (
-    <div className="picker">
-      <SearchField value={q} onChange={setQ} label="Search by username" />
-      {picked?.length > 0 && (
-        <div className="picked">
-          {picked.map((p) => (
-            <button type="button" key={p.id} onClick={() => onToggle(p)} aria-label={`Remove ${p.username}`}>
-              {p.username} <Icon name="close" size={14} />
-            </button>
-          ))}
-        </div>
-      )}
-      <ErrorNote error={error} compact />
-      <ul className="people">
-        {people.map((p) => {
-          const on = picked?.some((x) => x.id === p.id);
-          return (
-            <li key={p.id}>
-              <button type="button" className="person" aria-pressed={picked ? on : undefined} onClick={() => (onPick ? onPick(p) : onToggle(p))}>
-                <Avatar id={p.id} name={p.username} photoId={p.photoId} size={42} online={p.online} />
-                <span>
-                  <strong>{p.username}</strong>
-                  <small>{p.about || lastSeen(p)}</small>
-                </span>
-                {picked && <i className={`check ${on ? "on" : ""}`}>{on && <Icon name="check" size={15} />}</i>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {list && !people.length && !error && (
-        <p className="muted">{q ? `No one here is called “${q}”.` : "No one else has signed up yet."}</p>
-      )}
-    </div>
-  );
 }
 
 export function SpotSheet({ open, onClose, onPick }) {

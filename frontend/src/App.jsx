@@ -6,6 +6,7 @@ import { useLoad } from "./lib/useLoad.js";
 import { ChatStore, useChats } from "./lib/store.js";
 import { preview } from "./lib/format.js";
 import { Icon } from "./components/Icon.jsx";
+import { needsVote } from "./components/PlanVote.jsx";
 import Signup from "./screens/Signup.jsx";
 import ChatList from "./screens/ChatList.jsx";
 import Hangouts from "./screens/Hangouts.jsx";
@@ -172,7 +173,7 @@ const TABS = [
 // One pane on a phone. On a wide window the list stays on the left beside whatever is open.
 function Shell({ route, signedOut }) {
   const { store, session, signOut } = useApp();
-  const { chats, polls } = useChats(store);
+  const { chats, polls, asks } = useChats(store);
   const [a, b, c] = route.parts;
   const tabbed = TABS.some(([key]) => key === a);
   const [tab, setTab] = useState(tabbed ? a : "chats");
@@ -182,7 +183,9 @@ function Shell({ route, signedOut }) {
 
   const unread = [...chats.values()].filter((x) => x.unread && !x.muted && !x.archived).length;
   const toAnswer = [...polls.values()].filter((p) => p.status === "open" && p.pendingIds.includes(session.user.id)).length;
-  const badge = { chats: unread, hangouts: toAnswer };
+  const toVote = [...polls.values()].filter((p) => needsVote(p, session.user.id)).length;
+  const invited = asks.filter((x) => x.toId === session.user.id).length;
+  const badge = { chats: unread + invited, hangouts: toAnswer + toVote };
   useEffect(() => {
     document.title = unread ? `(${unread}) Hangout` : "Hangout";
   }, [unread]);

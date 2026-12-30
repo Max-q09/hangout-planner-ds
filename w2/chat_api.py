@@ -9,10 +9,11 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 from .errors import ApiError, InvalidInputError
 from .media import FILE, MAX_BYTES, TooLarge, sniff
+from .messaging import now
 from .models import (
     Admin,
+    Ask,
     ChatPrefs,
-    Direct,
     EditText,
     GroupEdit,
     Profile,
@@ -98,11 +99,33 @@ def add_chat_routes(app, current):
 
     # ---------- Chats ----------
 
-    @app.post("/chats/direct", tags=["Chats"])
-    def direct(body: Direct, uid: str = who):
+    @app.get("/asks", tags=["Invites"])
+    def asks(uid: str = who):
+        """Invites you sent or received that nobody has answered."""
+        db = repo()
+        with db.lock:
+            return db.asks_view(uid)
+
+    @app.post("/asks", tags=["Invites"])
+    def ask(body: Ask, uid: str = who):
+        """Invite a username to chat, or to a group. chat is set if one is already open."""
         db = repo()
         with db.transaction():
-            return db.group_view(db.direct(uid, body.userId), uid)
+            chat = db.ask(uid, body.username, body.groupId, now())
+            return {"chat": db.group_view(chat, uid) if chat else None}
+
+    @app.post("/asks/{ask_id}/accept", tags=["Invites"])
+    def accept(ask_id: str, uid: str = who):
+        db = repo()
+        with db.transaction():
+            return db.group_view(db.accept_ask(uid, ask_id), uid)
+
+    @app.delete("/asks/{ask_id}", status_code=204, tags=["Invites"])
+    def decline(ask_id: str, uid: str = who):
+        db = repo()
+        with db.transaction():
+            db.decline_ask(uid, ask_id)
+        return Response(status_code=204)
 
     @app.patch("/groups/{gid}", tags=["Groups"])
     def edit_group(gid: str, body: GroupEdit, uid: str = who):

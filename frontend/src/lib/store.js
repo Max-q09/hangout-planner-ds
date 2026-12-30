@@ -8,6 +8,7 @@ const empty = {
   error: null,
   chats: new Map(),
   polls: new Map(),
+  asks: [], // invites to a chat or group that nobody has answered
   threads: new Map(), // chatId -> { list, older, pending }
   typing: new Map(), // chatId -> Map(userId -> time it lapses)
 };
@@ -101,6 +102,9 @@ export class ChatStore {
         this.put("typing", e.groupId, people);
         break;
       }
+      case "asks":
+        this.set({ asks: e.asks });
+        break;
       case "hangout":
         this.setPoll(e.poll);
         break;
@@ -110,10 +114,11 @@ export class ChatStore {
 
   async refresh() {
     try {
-      const [chats, polls] = await Promise.all([this.api.groups(), this.api.hangouts()]);
+      const [chats, polls, asks] = await Promise.all([this.api.groups(), this.api.hangouts(), this.api.asks()]);
       this.set({
         chats: new Map(chats.map((c) => [c.id, c])),
         polls: new Map(polls.map((p) => [p.id, p])),
+        asks,
         loaded: true,
         error: null,
       });

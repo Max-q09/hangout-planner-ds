@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from w2.api import create_app
-from w2.demo import example_answer, run
+from w2.demo import example_answer, invite, run, vote_in
 from w2.engines import HAS_ALTERNATE, HAS_PLANNER
 from w2.repository import Repository
 from w2.seed import populate
@@ -42,7 +42,7 @@ def complete(c, h, overrides=None):
         assert c.post(ANS, headers=h[i], json=answer).status_code == 200
     result = c.post(CLOSE)
     assert result.status_code == 200, result.text
-    return result.json()
+    return vote_in(c, h[:4], "p1")
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -69,10 +69,10 @@ def test_users_groups(api):
     )
     assert len(c.get("/groups").json()) == 1
     g = c.post("/groups", json={"name": "RVCE"}).json()
-    path = "/groups/" + g["id"] + "/members"
-    assert c.post(path, json={"username": "missing"}).status_code == 404
-    assert c.post(path, json={"username": "bob"}).json()["memberIds"] == ["u1", "u13"]
-    assert c.post(path, json={"username": "Bob"}).status_code == 409
+    bob = {"Authorization": "Bearer " + u["token"]}
+    assert c.post("/asks", json={"username": "missing", "groupId": g["id"]}).status_code == 404
+    assert invite(c, _h[0], bob, "bob", g["id"])["memberIds"] == ["u1", "u13"]
+    assert c.post("/asks", json={"username": "Bob", "groupId": g["id"]}).status_code == 409
     assert (
         c.get("/users/me", headers={"Authorization": "Bearer " + u["token"]}).json()[
             "username"
@@ -196,7 +196,7 @@ def test_plan_permissions_and_rollback(api):
     assert c.patch(PLAN, json=bad).status_code == 422
     assert c.get(PLAN).json() == before
     assert len(c.patch(PLAN, json=change).json()["stops"]) == len(before["stops"]) - 1
-    c.post("/groups/g1/members", json={"username": "ishan"}).raise_for_status()
+    invite(c, h[0], h[4], "ishan", "g1")
     assert c.get(RANK, headers=h[4]).status_code == 403
     assert c.get(START, headers=h[4]).json() == []
 
@@ -424,7 +424,7 @@ def test_empty_server_can_still_be_seeded(tmp_path):
 def test_join_during_poll_and_creator_handoff(api):
     c, h = api
     c.post(START, json=DAY, headers=h[1]).raise_for_status()
-    c.post("/groups/g1/members", json={"username": "ishan"}).raise_for_status()
+    invite(c, h[0], h[4], "ishan", "g1")
     for i in range(4):
         c.post(ANS, json=example_answer(i), headers=h[i]).raise_for_status()
     assert c.get(POLL).json()["pendingIds"] == ["u5"]
@@ -537,7 +537,8 @@ def test_organiser_reopens_the_poll(api):
     assert reopen(c).status_code == 409
     for i in range(4):
         c.post(ANS, headers=h[i], json=example_answer(i)).raise_for_status()
-    first = c.post(CLOSE).json()
+    c.post(CLOSE).raise_for_status()
+    first = vote_in(c, h[:4], "p1")
     if engine.mode != "stub":
         c.put(POLL + "/rsvp", json={"status": "going"}).raise_for_status()
     assert c.post(ANS, headers=h[1], json=example_answer(1)).status_code == 409
@@ -551,7 +552,9 @@ def test_organiser_reopens_the_poll(api):
     assert c.get("/groups/g1").json()["openPollId"] == "p1"
     changed = {**example_answer(1), "slots": ((1 << 34) - (1 << 26))}
     c.post(ANS, headers=h[1], json=changed).raise_for_status()
-    second = c.post(CLOSE).json()
+    assert c.get(POLL).json()["options"] == [] and c.get(POLL).json()["votes"] == {}
+    c.post(CLOSE).raise_for_status()
+    second = vote_in(c, h[:4], "p1")
     assert first["commonSlots"] == [[24, 38]] and second["commonSlots"] == [[26, 34]]
     if engine.mode != "stub":
         assert second["plan"]["stops"][0]["startSlot"] >= 26
@@ -571,7 +574,7 @@ def test_reopening_after_the_organiser_left(api):
     c, h = api
     complete(c, h)
     c.delete("/groups/g1/members/me").raise_for_status()
-    c.post("/groups/g1/members", headers=h[1], json={"username": "ishan"}).raise_for_status()
+    invite(c, h[1], h[4], "ishan", "g1")
     poll = reopen(c, h[1]).json()
     assert poll["createdBy"] == "u2" and poll["answeredIds"] == ["u2", "u3", "u4"]
     assert poll["pendingIds"] == ["u5"]

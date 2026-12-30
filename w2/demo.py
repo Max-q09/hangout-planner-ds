@@ -23,6 +23,26 @@ def example_answer(i):
     }
 
 
+def invite(client, host, guest, username, gid=None):
+    """One person invites another by username, who accepts. Returns the host's chat."""
+    sent = client.post("/asks", headers=host, json={"username": username, "groupId": gid})
+    sent.raise_for_status()
+    ask = client.get("/asks", headers=guest).json()[-1]
+    chat = client.post(f"/asks/{ask['id']}/accept", headers=guest)
+    chat.raise_for_status()
+    return client.get("/groups/" + chat.json()["id"], headers=host).json()
+
+
+def vote_in(client, headers, pid, option=0):
+    """Vote until the group has chosen. Returns the poll as the first voter sees it."""
+    base = "/polls/" + pid
+    for person in headers:
+        if not client.get(base, headers=headers[0]).json()["voting"]:
+            break
+        client.put(base + "/vote", headers=person, json={"option": option}).raise_for_status()
+    return client.get(base, headers=headers[0]).json()
+
+
 def run(path, mode, samples=1):
     with TestClient(create_app(path, mode)) as client:
         people = populate(client.app.state.repo)
@@ -53,6 +73,8 @@ def run(path, mode, samples=1):
         result = client.post(base + "/close")
         result.raise_for_status()
         assert result.json()["commonSlots"] == [[24, 38]]
+        plans = result.json()["options"]
+        assert len(plans) == 3 and result.json()["voting"]
         ranked = client.get(base + "/recommendations")
         ranked.raise_for_status()
         elapsed = perf_counter() - start
@@ -80,7 +102,11 @@ def run(path, mode, samples=1):
                 "PASS | W2 only. The three venues, times and paths are fixed examples."
             )
             return
+        chosen = vote_in(client, headers[:4], poll.json()["id"], 1)
+        assert chosen["chosen"] == 1 and len(chosen["votes"]) == 3
+        print("  Voted for plan 2 of 3. The third vote decided it")
         plan = client.get(base + "/itinerary").json()
+        assert plan["stops"] == plans[1]["stops"]
         assert 2 <= len(plan["stops"]) <= 4
         order = [s["spotId"] for s in plan["stops"]]
         revised = client.patch(

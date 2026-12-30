@@ -8,7 +8,8 @@ import { shrink, useMedia } from "../lib/media.js";
 import { lastSeen, lineColour } from "../lib/format.js";
 import { Avatar, ChatAvatar } from "../components/Avatar.jsx";
 import { Icon } from "../components/Icon.jsx";
-import { PeoplePicker, Toggle } from "../components/Pickers.jsx";
+import { InviteForm } from "../components/Invites.jsx";
+import { Toggle } from "../components/Pickers.jsx";
 import { MenuItem, Popover } from "../components/Popover.jsx";
 import { LAN_URLS, ONLINE, phoneUrl, Qr } from "../components/Qr.jsx";
 import { Screen } from "../components/Screen.jsx";
@@ -92,9 +93,10 @@ function Info({ chat }) {
   }
   async function message(person) {
     await run(async () => {
-      const c = await api.direct(person.id);
-      go(`/g/${c.id}`);
-      return c;
+      const { chat: open } = await api.ask(person.username);
+      if (open) go(`/g/${open.id}`);
+      else notify(`Invite sent to ${person.username}`);
+      return open;
     });
   }
 
@@ -129,7 +131,7 @@ function Info({ chat }) {
           <h3>{chat.members.length === 1 ? "1 member" : `${chat.members.length} members`}</h3>
           <div className="row">
             <button className="btn ghost small grow" onClick={() => setSheet("add")}>
-              <Icon name="people" size={18} /> Add people
+              <Icon name="people" size={18} /> Invite people
             </button>
             <button className="btn ghost small grow" onClick={() => setSheet("invite")}>
               <Icon name="qr" size={18} /> Invite link
@@ -153,6 +155,18 @@ function Info({ chat }) {
                   </span>
                   {chat.adminIds.includes(m.id) && <em className="tag">Admin</em>}
                 </button>
+              </li>
+            ))}
+            {(chat.invited ?? []).map((a) => (
+              <li key={a.id} className="invited">
+                <span>
+                  <strong>{a.username}</strong> <small>Invited</small>
+                </span>
+                {a.fromId === me && (
+                  <button className="link quiet" onClick={() => run(() => api.declineAsk(a.id), "Invite taken back")}>
+                    Take back
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -235,13 +249,9 @@ function Info({ chat }) {
       </Popover>
 
       <EditGroup open={sheet === "edit"} chat={chat} onClose={() => setSheet(null)} run={run} />
-      <Sheet open={sheet === "add"} onClose={() => setSheet(null)} title="Add people">
+      <Sheet open={sheet === "add"} onClose={() => setSheet(null)} title="Invite people">
         <div className="sheet-form">
-          <PeoplePicker
-            open={sheet === "add"}
-            exclude={chat.memberIds}
-            onPick={(p) => run(() => api.add(chat.id, p.username), `Added ${p.username}`)}
-          />
+          <InviteForm groupId={chat.id} hint="They join the group when they accept." />
         </div>
       </Sheet>
       <Invite open={sheet === "invite"} chat={chat} admin={admin} onClose={() => setSheet(null)} />
@@ -255,7 +265,7 @@ function Info({ chat }) {
       </Sheet>
       <Sheet open={sheet === "leave"} onClose={() => setSheet(null)} title={`Leave ${chat.name}?`}>
         <div className="sheet-form">
-          <p className="muted">You won't see new messages. Someone in the group has to add you to come back.</p>
+          <p className="muted">You won't see new messages. Someone in the group has to invite you to come back.</p>
           <button className="btn danger wide" onClick={async () => (await run(() => api.leave(chat.id), `Left ${chat.name}`)) && go("/chats")}>
             Leave group
           </button>

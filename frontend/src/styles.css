@@ -2952,3 +2952,72 @@ input[type="range"]::-moz-range-thumb {
 [data-theme="dark"] :is(.converge path:not(.mark), .lines i, .vote-who i, .route) {
   filter: brightness(1.35);
 }
+
+/* Invites by username */
+.invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.invites {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.invites li,
+.invited {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+}
+.invited {
+  padding: 8px 0;
+}
+.invites li > span,
+.invited > span {
+  flex: 1;
+  min-width: 0;
+}
+.invites small {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--slate);
+}
+.invited small {
+  color: var(--slate);
+}
+
+/* Voting between plans */
+.option {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.option.on {
+  border-color: var(--sign);
+  box-shadow: inset 0 0 0 1px var(--sign);
+}
+.option h3 {
+  margin: 0;
+  font-size: var(--t-lead);
+  font-weight: 800;
+}
+.option p {
+  margin: 2px 0 0;
+}
+.option .muted {
+  font-size: var(--t-small);
+}
+.option-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+.option-foot small {
+  display: block;
+  color: var(--slate);
+}

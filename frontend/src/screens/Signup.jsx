@@ -95,7 +95,7 @@ function SignUpForm({ onDone, children }) {
             if (taken) setError(null);
           }}
           problem={taken && explain(error)}
-          hint="Friends add you to groups with this. Letters, numbers and underscores."
+          hint="Friends invite you with this. Letters, numbers and underscores."
         />
         <Password value={password} onChange={setPassword} fresh hint={`At least ${MIN_PASSWORD} characters. It can't be reset, so save it somewhere.`} />
         <div className="field">

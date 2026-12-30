@@ -113,10 +113,6 @@ class ReadUpTo(Body):
     messageId: str | None = Field(default=None, max_length=40)
 
 
-class Direct(Body):
-    userId: str = Field(max_length=20)
-
-
 class Profile(Body):
     about: str | None = Field(default=None, max_length=140)
     photoId: str | None = Field(default=None, max_length=64)
@@ -137,6 +133,22 @@ class ChatPrefs(Body):
     muted: bool | None = None
     pinned: bool | None = None
     archived: bool | None = None
+
+
+class PlanVote(Body):
+    # Position in the poll's options, or null to take a vote back.
+    option: Annotated[StrictInt, Field(ge=0, le=9)] | None
+
+
+class PlanChoice(Body):
+    # Only needed when several plans share the lead.
+    option: Annotated[StrictInt, Field(ge=0, le=9)] | None = None
+
+
+class Ask(Member):
+    """Ask someone to chat, or to join a group."""
+
+    groupId: str | None = Field(default=None, max_length=20)
 
 
 class CloseOptions(Body):
@@ -337,12 +349,26 @@ class Poll:
     window: tuple | None = None
     # Members who answered, but whose answers the majority's plan can't fit.
     leftOut: list = field(default_factory=list)
+    # The plans to choose from. Until one is chosen, the fields above describe the first.
+    options: list = field(default_factory=list)
+    # userId to the position of the plan they voted for.
+    votes: HashMap = field(default_factory=HashMap)
+    # Position of the plan the group chose, or None.
+    chosen: int | None = None
 
     @property
     def coming(self):
         """The answers the plan is made from."""
-        kept = HashMap()
-        for uid, answer in self.responses.items():
-            if uid not in self.leftOut:
-                kept.put(uid, answer)
-        return kept
+        return answers_without(self.responses, self.leftOut)
+
+    @property
+    def voting(self):
+        return self.status == "closed" and len(self.options) > 1 and self.chosen is None
+
+
+def answers_without(responses, people):
+    kept = HashMap()
+    for uid, answer in responses.items():
+        if uid not in people:
+            kept.put(uid, answer)
+    return kept

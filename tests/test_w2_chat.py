@@ -11,7 +11,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 from w2.api import create_app
-from w2.demo import example_answer
+from w2.demo import example_answer, invite, vote_in
 from w2.repository import Repository
 from w2.seed import populate
 
@@ -63,21 +63,22 @@ def test_resending_does_not_duplicate(api):
 
 def test_direct_chats(api):
     c, h = api
-    dm = c.post("/chats/direct", json={"userId": "u5"}).json()
+    dm = invite(c, h[0], h[4], "ishan")
     assert dm["kind"] == "direct" and dm["name"] == "ishan" and dm["peerId"] == "u5"
-    again = c.post("/chats/direct", json={"userId": "u1"}, headers=h[4]).json()
+    again = c.post("/asks", json={"username": "sai"}, headers=h[4]).json()["chat"]
     assert again["id"] == dm["id"] and again["name"] == "sai"
-    assert c.post("/chats/direct", json={"userId": "u1"}).status_code == 422
-    assert c.post("/chats/direct", json={"userId": "u99"}).status_code == 404
+    assert c.post("/asks", json={"username": "sai"}).status_code == 422
+    assert c.post("/asks", json={"username": "nobody"}).status_code == 404
     path = "/groups/" + dm["id"]
     assert c.get(path, headers=h[1]).status_code == 403
-    assert c.post(path + "/members", json={"username": "diya"}).status_code == 409
+    assert c.post("/asks", json={"username": "diya", "groupId": dm["id"]}).status_code == 409
     assert c.delete(path + "/members/me").status_code == 409
     # Two people can plan a hangout in a direct chat too.
     poll = c.post(path + "/polls", json={"date": "2027-01-02"}).json()
     for i in (0, 4):
         c.post(f"/polls/{poll['id']}/responses", json=example_answer(0), headers=h[i])
-    assert c.post(f"/polls/{poll['id']}/close").json()["plan"]["stops"]
+    c.post(f"/polls/{poll['id']}/close").raise_for_status()
+    assert vote_in(c, [h[0], h[4]], poll["id"])["plan"]["stops"]
 
 
 def test_reply_react_edit_star(api):
@@ -127,7 +128,7 @@ def test_media_is_private_and_removed(api):
     assert c.get(url, headers=h[1]).content == PNG
     assert c.get(url, headers=h[4]).status_code == 404
     # Forwarding shares it with the other chat, and deleting one copy keeps the file.
-    dm = c.post("/chats/direct", json={"userId": "u5"}).json()["id"]
+    dm = invite(c, h[0], h[4], "ishan")["id"]
     f = c.post(f"/groups/{dm}/messages", json={"forwardOf": m["id"]}).json()
     assert f["forwarded"] and c.get(url, headers=h[4]).status_code == 200
     c.delete(f"{CHAT}/{m['id']}?everyone=true").raise_for_status()
@@ -234,7 +235,9 @@ def test_hangout_lives_in_the_chat(api):
         c.post("/polls/p1/responses", json=example_answer(i), headers=h[i]).raise_for_status()
     assert c.post("/polls/p1/close").status_code == 409
     poll = c.post("/polls/p1/close", json={"withoutPending": True}).json()
-    assert poll["skippedIds"] == ["u4"] and poll["plan"]["stops"]
+    assert poll["skippedIds"] == ["u4"] and poll["voting"] and poll["plan"] is None
+    assert last(c)["kind"] == "plan"
+    assert vote_in(c, h[:4], "p1")["plan"]["stops"]
     assert last(c)["kind"] == "plan"
     # The person left out can still open the plan and reply to it.
     assert c.get("/polls/p1/recommendations", headers=h[3]).status_code == 200
@@ -259,7 +262,8 @@ def test_everything_survives_a_restart(api):
     c.put(f"{CHAT}/{m['id']}/vote", json={"options": [1]}, headers=h[1])
     c.put(f"{CHAT}/{m['id']}/reaction", json={"emoji": "🔥"}, headers=h[1])
     c.put(f"{CHAT}/{m['id']}/star", json={"starred": True})
-    c.post("/chats/direct", json={"userId": "u5"})
+    invite(c, h[0], h[4], "ishan")
+    c.post("/asks", json={"username": "nisha", "groupId": "g1"}).raise_for_status()
     c.post("/groups/g1/invite")
     c.patch("/users/me", json={"about": "At the lab"})
     before = [c.get(p).json() for p in ("/groups", CHAT, "/users/me", "/search?starred=1")]

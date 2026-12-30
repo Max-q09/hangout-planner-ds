@@ -3,6 +3,7 @@ import { useChats } from "../lib/store.js";
 import { go } from "../lib/router.js";
 import { dayList, names, slotStart, todayIso } from "../lib/format.js";
 import { Converge } from "../components/HangoutCard.jsx";
+import { needsVote } from "../components/PlanVote.jsx";
 import { Empty, ErrorNote, Loading } from "../components/States.jsx";
 
 const REPLY = { going: "You're going", maybe: "You might go", no: "You can't go" };
@@ -17,7 +18,9 @@ export default function Hangouts() {
   const planned = all.filter((p) => p.plan);
   const sections = [
     ["Needs your answer", open.filter((p) => !p.answeredIds.includes(me))],
+    ["Needs your vote", all.filter((p) => needsVote(p, me))],
     ["Coming up", planned.filter((p) => p.date >= today).sort((a, b) => a.date.localeCompare(b.date))],
+    ["Voting on a plan", all.filter((p) => p.voting && !needsVote(p, me))],
     ["Collecting answers", open.filter((p) => p.answeredIds.includes(me))],
     ["Past", planned.filter((p) => p.date < today).sort((a, b) => b.date.localeCompare(a.date))],
   ].filter(([, list]) => list.length);
@@ -57,7 +60,8 @@ function Row({ poll, chat, me }) {
   const day = new Date(poll.date + "T00:00:00");
   const answered = poll.answeredIds.includes(me);
   const waiting = poll.pendingIds.map((id) => (id === me ? "you" : chat.members.find((m) => m.id === id)?.username)).filter(Boolean);
-  const to = first ? `/p/${poll.id}/results` : answered ? `/p/${poll.id}` : `/p/${poll.id}/answer`;
+  const votes = Object.keys(poll.votes ?? {}).length;
+  const to = first || poll.voting ? `/p/${poll.id}/results` : answered ? `/p/${poll.id}` : `/p/${poll.id}/answer`;
   return (
     <li>
       <button className="chat-row" onClick={() => go(to)}>
@@ -72,7 +76,11 @@ function Row({ poll, chat, me }) {
         <span className="chat-text">
           <strong>{first ? (spotsById.get(first.spotId)?.name ?? "Hangout") : chat.name}</strong>
           <span>{first ? `${slotStart(first.startSlot)} with ${chat.name}` : dayList(poll.dates)}</span>
-          <span>{first ? (REPLY[poll.rsvps[me]] ?? "Say if you're going") : waiting.length ? `Waiting for ${names(waiting)}` : "Everyone has answered"}</span>
+          <span>{first
+              ? (REPLY[poll.rsvps[me]] ?? "Say if you're going")
+              : poll.voting
+                ? `${votes} of ${poll.voterIds.length} voted on ${poll.options.length} plans`
+                : waiting.length ? `Waiting for ${names(waiting)}` : "Everyone has answered"}</span>
         </span>
       </button>
     </li>
